@@ -20,7 +20,7 @@ class ReportsExportService {
     final period = customPeriodLabel ?? range.label;
 
     // Section 1: Metadata & Executive Summary
-    sb.writeln('MAUTAMU POS - SALES & REVENUE REPORT');
+    sb.writeln('GALAXYTHUO POS - SALES & REVENUE REPORT');
     sb.writeln('Report Period,$period');
     sb.writeln('Generated At,$now');
     sb.writeln('');
@@ -76,7 +76,7 @@ class ReportsExportService {
       profit: profit,
     );
     final dateStr = DateFormat('yyyyMMdd').format(DateTime.now());
-    final fileName = 'Mautamu_Sales_${range.name}_$dateStr.csv';
+    final fileName = 'GalaxyThuo_Sales_${range.name}_$dateStr.csv';
 
     final xFile = XFile.fromData(
       Uint8List.fromList(csvContent.codeUnits),
@@ -86,7 +86,7 @@ class ReportsExportService {
 
     await Share.shareXFiles(
       [xFile],
-      text: 'Mautamu Sweet Shop Sales Report ($period) - Generated $dateStr',
+      text: 'GalaxyThuo Bar & Grill Sales Report ($period) - Generated $dateStr',
       subject: 'Sales Report - $period',
     );
   }
@@ -118,7 +118,7 @@ class ReportsExportService {
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
                       pw.Text(
-                        'MAUTAMU SWEET SHOP',
+                        'GALAXYTHUO BAR & GRILL',
                         style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold, color: PdfColors.pink700),
                       ),
                       pw.Text('Executive Sales & Performance Report', style: const pw.TextStyle(fontSize: 12, color: PdfColors.grey700)),
@@ -208,7 +208,7 @@ class ReportsExportService {
               pw.Divider(thickness: 0.5, color: PdfColors.grey400),
               pw.Center(
                 child: pw.Text(
-                  'Mautamu POS • Confidential Business Report • Powered by Drift & Supabase',
+                  'GalaxyThuo POS • Confidential Business Report • Powered by Drift & Supabase',
                   style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
                 ),
               ),
@@ -256,7 +256,7 @@ class ReportsExportService {
     );
     await Printing.layoutPdf(
       onLayout: (format) async => pdfBytes,
-      name: 'Mautamu_Sales_Report_${range.name}',
+      name: 'GalaxyThuo_Sales_Report_${range.name}',
     );
   }
 }

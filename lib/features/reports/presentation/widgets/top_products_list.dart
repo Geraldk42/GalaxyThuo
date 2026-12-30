@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/constants/app_categories.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../data/providers/reports_provider.dart';
@@ -30,11 +31,11 @@ class TopProductsList extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: const Color(0xFFFBCFE8)),
               ),
-              child: const Icon(Icons.cake_outlined, size: 22, color: AppColors.primary),
+              child: const Icon(Icons.restaurant_menu_outlined, size: 22, color: AppColors.primary),
             ),
             const SizedBox(height: 12),
             Text(
-              'No sweets sold in this period yet',
+              'No items sold in this period yet',
               style: GoogleFonts.inter(color: AppColors.ink, fontSize: 14, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 4),
@@ -112,13 +113,7 @@ class TopProductsList extends StatelessWidget {
               final isTop3 = rank <= 3;
               final volumeRatio = maxVolume > 0 ? (item.quantity / maxVolume).clamp(0.05, 1.0) : 0.0;
 
-              final categoryEmoji = switch (item.category) {
-                'candy' => '🍬',
-                'ice_cream' => '🍦',
-                'cake' => '🎂',
-                'soft_drink' => '🥤',
-                _ => '🍭',
-              };
+              final categoryEmoji = AppCategories.emojiFor(item.category);
 
               return Row(
                 children: [

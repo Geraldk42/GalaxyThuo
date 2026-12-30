@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mautamu/core/database/app_database.dart';
-import 'package:mautamu/features/sell/data/providers/cart_provider.dart';
-import 'package:mautamu/features/settings/data/providers/tax_settings_provider.dart';
+import 'package:galaxythuo/core/database/app_database.dart';
+import 'package:galaxythuo/features/sell/data/providers/cart_provider.dart';
+import 'package:galaxythuo/features/settings/data/providers/tax_settings_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

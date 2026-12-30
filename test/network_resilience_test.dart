@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mautamu/core/network/network_exception_classifier.dart';
-import 'package:mautamu/core/services/crash_logger_service.dart';
+import 'package:galaxythuo/core/network/network_exception_classifier.dart';
+import 'package:galaxythuo/core/services/crash_logger_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _FakeClientException implements Exception {

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mautamu/features/reports/data/providers/expenses_provider.dart';
-import 'package:mautamu/features/reports/data/providers/reports_provider.dart';
-import 'package:mautamu/features/reports/data/services/reports_export_service.dart';
+import 'package:galaxythuo/features/reports/data/providers/expenses_provider.dart';
+import 'package:galaxythuo/features/reports/data/providers/reports_provider.dart';
+import 'package:galaxythuo/features/reports/data/services/reports_export_service.dart';
 
 void main() {
   group('ExpenseItem Model Tests', () {
@@ -109,7 +109,7 @@ void main() {
         cashTotal: 5000.0,
         mpesaTotal: 10000.0,
         cardTotal: 0.0,
-        categoryTotals: {'candy': 15000.0},
+        categoryTotals: {'food': 15000.0},
         topProducts: [],
       );
 

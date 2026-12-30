@@ -53,7 +53,7 @@ class OrderReceiptDialog extends StatelessWidget {
                   const Text('🍰', style: TextStyle(fontSize: 36)),
                   const SizedBox(height: 6),
                   Text(
-                    'MAUTAMU SWEET SHOP',
+                    'GALAXYTHUO BAR & GRILL',
                     style: GoogleFonts.poppins(
                       fontWeight: FontWeight.w800,
                       fontSize: 18,
@@ -62,7 +62,7 @@ class OrderReceiptDialog extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'Fresh Candies, Cakes & Drinks',
+                    'Food, Cold Drinks & Lounge',
                     style: GoogleFonts.inter(
                       fontSize: 12,
                       color: AppColors.textMedium,
@@ -212,7 +212,7 @@ class OrderReceiptDialog extends StatelessWidget {
                     const SizedBox(height: 16),
                     Center(
                       child: Text(
-                        'Thank you for sweet moments! 🎉',
+                        'Thank you for dining with us! 🥂',
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           fontStyle: FontStyle.italic,

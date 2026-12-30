@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/network/network_exception_classifier.dart';
 import '../../../../core/sync/sync_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 
@@ -37,6 +38,14 @@ class _SupabaseAuthDialogState extends ConsumerState<SupabaseAuthDialog> {
     }
     if (password.length < 6) {
       setState(() => _error = 'Password must be at least 6 characters');
+      return;
+    }
+
+    if (ref.read(isOfflineProvider)) {
+      setState(() {
+        _error =
+            'You are currently offline. Connect to the internet to link your cloud account — your local POS data is safe.';
+      });
       return;
     }
 
@@ -80,17 +89,41 @@ class _SupabaseAuthDialogState extends ConsumerState<SupabaseAuthDialog> {
       }
     } on AuthException catch (e) {
       if (mounted) {
-        setState(() => _error = e.message);
+        if (NetworkExceptionClassifier.isNetworkException(e)) {
+          setState(() {
+            _error =
+                'Could not reach the cloud server. Check your internet connection and try again.';
+          });
+        } else {
+          setState(() => _error = _friendlyAuthMessage(e.message));
+        }
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _error = 'Failed to connect: $e');
+        final msg = NetworkExceptionClassifier.isNetworkException(e)
+            ? 'Could not reach the cloud server. Check your internet connection and try again.'
+            : 'Unable to sign in right now. Please try again.';
+        setState(() => _error = msg);
       }
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  String _friendlyAuthMessage(String raw) {
+    final lower = raw.toLowerCase();
+    if (lower.contains('invalid login credentials')) {
+      return 'Incorrect email or password. Please try again.';
+    }
+    if (lower.contains('email not confirmed')) {
+      return 'Please confirm your email address before signing in.';
+    }
+    if (lower.contains('user already registered')) {
+      return 'An account with this email already exists. Try signing in instead.';
+    }
+    return raw;
   }
 
   @override
@@ -122,7 +155,7 @@ class _SupabaseAuthDialogState extends ConsumerState<SupabaseAuthDialog> {
               keyboardType: TextInputType.emailAddress,
               decoration: InputDecoration(
                 labelText: 'Owner Email',
-                hintText: 'owner@mautamu.com',
+                hintText: 'owner@galaxythuo.com',
                 filled: true,
                 fillColor: AppColors.background,
                 border: OutlineInputBorder(

@@ -1,4 +1,4 @@
-name: Build & Release Mautamu POS APK
+name: Build & Release GalaxyThuo POS APK
 
 on:
   push:
@@ -150,11 +150,11 @@ jobs:
           mkdir -p release-output
           # Primary ARM64 APK for modern Android phones and POS (~24MB, well under Supabase 50MB limit)
           if [ -f "build/app/outputs/flutter-apk/app-arm64-v8a-release.apk" ]; then
-            cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk release-output/mautamu-pos.apk
-            cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk release-output/mautamu-pos-arm64.apk
+            cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk release-output/galaxythuo-pos.apk
+            cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk release-output/galaxythuo-pos-arm64.apk
           else
-            cp build/app/outputs/flutter-apk/app-release.apk release-output/mautamu-pos.apk
-            cp build/app/outputs/flutter-apk/app-release.apk release-output/mautamu-pos-arm64.apk
+            cp build/app/outputs/flutter-apk/app-release.apk release-output/galaxythuo-pos.apk
+            cp build/app/outputs/flutter-apk/app-release.apk release-output/galaxythuo-pos-arm64.apk
           fi
           echo "Generated APK sizes:"
           ls -lh release-output/
@@ -166,7 +166,7 @@ jobs:
       - name: Validate APK Size Budget (<48MB Gate)
         run: |
           MAX_BYTES=50331648 # 48 MB limit (safe margin under Supabase 50MB free-tier limit)
-          APK_PATH="release-output/mautamu-pos.apk"
+          APK_PATH="release-output/galaxythuo-pos.apk"
           if [ ! -f "$APK_PATH" ]; then
             echo "::error::Release APK not found at $APK_PATH"
             exit 1
@@ -179,22 +179,6 @@ jobs:
             exit 1
           fi
           echo "✅ Release APK is within the size budget (${SIZE_MB}MB < 48MB)."
-
-      - name: Upload APKs to GitHub Artifacts
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: mautamu-pos-apks
-          path: release-output/*.apk
-          retention-days: 30
-
-      - name: Upload Debug Symbols to GitHub Artifacts
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: mautamu-symbols
-          path: build/symbols/
-          retention-days: 30
 
       - name: Upload Debug Symbols to Sentry
         continue-on-error: true
@@ -226,25 +210,25 @@ jobs:
           RESPONSE_FILE=$(mktemp)
           # Try PUT first (updates/overwrites existing object in Supabase Storage)
           UPLOAD_HTTP_CODE=$(curl -s -o "$RESPONSE_FILE" -w "%{http_code}" -X PUT \
-            "${SUPABASE_URL}/storage/v1/object/releases/mautamu-pos.apk" \
+            "${SUPABASE_URL}/storage/v1/object/releases/galaxythuo-pos.apk" \
             -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
             -H "Content-Type: application/vnd.android.package-archive" \
             -H "Cache-Control: no-cache, no-store, must-revalidate" \
-            --data-binary "@release-output/mautamu-pos.apk")
+            --data-binary "@release-output/galaxythuo-pos.apk")
 
           # If 404 (object does not exist yet), fallback to POST
           if [ "$UPLOAD_HTTP_CODE" -eq 404 ]; then
             echo "Object not found with PUT, attempting POST to create new object..."
             UPLOAD_HTTP_CODE=$(curl -s -o "$RESPONSE_FILE" -w "%{http_code}" -X POST \
-              "${SUPABASE_URL}/storage/v1/object/releases/mautamu-pos.apk" \
+              "${SUPABASE_URL}/storage/v1/object/releases/galaxythuo-pos.apk" \
               -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
               -H "x-upsert: true" \
               -H "Content-Type: application/vnd.android.package-archive" \
-              --data-binary "@release-output/mautamu-pos.apk")
+              --data-binary "@release-output/galaxythuo-pos.apk")
           fi
 
           if [ "$UPLOAD_HTTP_CODE" -ge 200 ] && [ "$UPLOAD_HTTP_CODE" -lt 300 ]; then
-            echo "✅ Successfully uploaded mautamu-pos.apk to Supabase Storage (HTTP $UPLOAD_HTTP_CODE)"
+            echo "✅ Successfully uploaded galaxythuo-pos.apk to Supabase Storage (HTTP $UPLOAD_HTTP_CODE)"
           else
             echo "::error::Failed to upload APK to Supabase Storage (HTTP $UPLOAD_HTTP_CODE)."
             echo "Supabase Response:"
@@ -259,17 +243,17 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            release-output/mautamu-pos.apk
-            release-output/mautamu-pos-arm64.apk
-          name: Mautamu POS ${{ github.ref_name }}
+            release-output/galaxythuo-pos.apk
+            release-output/galaxythuo-pos-arm64.apk
+          name: GalaxyThuo POS ${{ github.ref_name }}
           body: |
-            ## Mautamu POS ${{ github.ref_name }}
+            ## GalaxyThuo POS ${{ github.ref_name }}
             
             Automated production build for Android.
             
             ### Packages:
-            * **`mautamu-pos.apk`** (~24 MB): Default ARM64 release for modern Android phones and POS terminals. Used for automatic Over-The-Air updates.
-            * **`mautamu-pos-arm64.apk`** (~24 MB): 64-bit ARM architecture build.
+            * **`galaxythuo-pos.apk`** (~24 MB): Default ARM64 release for modern Android phones and POS terminals. Used for automatic Over-The-Air updates.
+            * **`galaxythuo-pos-arm64.apk`** (~24 MB): 64-bit ARM architecture build.
             
             ${{ github.event.inputs.release_notes }}
           generate_release_notes: true
@@ -296,14 +280,14 @@ jobs:
             exit 0
           fi
 
-          # The primary APK uploaded to Supabase Storage is ARM64 (mautamu-pos.apk).
+          # The primary APK uploaded to Supabase Storage is ARM64 (galaxythuo-pos.apk).
           # In split-per-abi Android builds, Gradle gives ARM64 an ABI offset of 2000.
           # We publish the ARM64 versionCode (2000 + VERSION_CODE) so legacy installed apps
           # (with localCode >= 2000) immediately detect the update.
           ARM64_CODE=$((2000 + VERSION_CODE))
 
           # Direct public download URL from Supabase Storage (bypasses private GitHub 404)
-          APK_URL="${SUPABASE_URL}/storage/v1/object/public/releases/mautamu-pos.apk"
+          APK_URL="${SUPABASE_URL}/storage/v1/object/public/releases/galaxythuo-pos.apk"
 
           echo "Updating Supabase app_versions table:"
           echo "  version_name: $VERSION_NAME"

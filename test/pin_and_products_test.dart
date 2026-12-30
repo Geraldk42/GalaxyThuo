@@ -1,22 +1,28 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mautamu/core/security/models/staff_member.dart';
-import 'package:mautamu/core/security/pin_service.dart';
-import 'package:mautamu/features/sell/data/providers/products_provider.dart';
+import 'package:galaxythuo/core/security/models/staff_member.dart';
+import 'package:galaxythuo/core/security/pin_service.dart';
+import 'package:galaxythuo/features/sell/data/providers/products_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('ProductCategory Tests', () {
     test('ProductCategory has correct labels and db values', () {
-      expect(ProductCategory.candy.label, 'Candy');
-      expect(ProductCategory.candy.dbValue, 'candy');
+      expect(ProductCategory.food.label, 'Food');
+      expect(ProductCategory.food.dbValue, 'food');
 
-      expect(ProductCategory.iceCream.label, 'Ice Cream');
-      expect(ProductCategory.iceCream.dbValue, 'ice_cream');
+      expect(ProductCategory.beer.label, 'Beer');
+      expect(ProductCategory.beer.dbValue, 'beer');
 
-      expect(ProductCategory.cake.label, 'Cakes');
-      expect(ProductCategory.cake.dbValue, 'cake');
+      expect(ProductCategory.spirits.label, 'Spirits');
+      expect(ProductCategory.spirits.dbValue, 'spirits');
+
+      expect(ProductCategory.wine.label, 'Wine');
+      expect(ProductCategory.wine.dbValue, 'wine');
+
+      expect(ProductCategory.cocktails.label, 'Cocktails');
+      expect(ProductCategory.cocktails.dbValue, 'cocktails');
 
       expect(ProductCategory.softDrink.label, 'Soft Drinks');
       expect(ProductCategory.softDrink.dbValue, 'soft_drink');

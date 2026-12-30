@@ -5,6 +5,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
+import '../constants/app_brand.dart';
 import '../database/app_database.dart';
 import 'crash_logger_service.dart';
 
@@ -13,9 +14,9 @@ class ReceiptPrinterService {
   static Future<Uint8List> generateReceiptPdf({
     required Order order,
     required List<OrderItem> items,
-    String shopName = 'MAUTAMU SWEET SHOP',
-    String shopSubtitle = 'Fresh Candies, Cakes & Cold Drinks',
-    String shopLocation = 'Nairobi, Kenya',
+    String shopName = AppBrand.defaultShopNameUpper,
+    String shopSubtitle = AppBrand.defaultShopSubtitle,
+    String shopLocation = AppBrand.defaultShopLocation,
   }) async {
     final pdf = pw.Document();
     final date = DateTime.tryParse(order.createdAt) ?? DateTime.now();
@@ -147,12 +148,12 @@ class ReceiptPrinterService {
               // Footer
               pw.SizedBox(height: 4),
               pw.Text(
-                'Thank you for your visit! 🍬',
+                'Thank you for dining with us! 🥂',
                 style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
                 textAlign: pw.TextAlign.center,
               ),
               pw.Text(
-                'Quality sweets, smiles & satisfaction guaranteed.',
+                'Great food, cold drinks & good vibes guaranteed.',
                 style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700),
                 textAlign: pw.TextAlign.center,
               ),
@@ -196,7 +197,7 @@ class ReceiptPrinterService {
     final formattedDate = DateFormat('dd MMM yyyy, hh:mm a').format(date);
 
     final sb = StringBuffer();
-    sb.writeln('🍬 *MAUTAMU SWEET SHOP*');
+    sb.writeln('🥂 *${AppBrand.defaultShopNameUpper}*');
     sb.writeln('Receipt: *${order.orderNumber}*');
     sb.writeln('Date: $formattedDate');
     if (order.cashierName != null) sb.writeln('Cashier: ${order.cashierName}');
@@ -212,7 +213,7 @@ class ReceiptPrinterService {
     }
     sb.writeln('*TOTAL: KES ${order.total.toStringAsFixed(2)}*');
     sb.writeln('Payment: ${order.paymentMethod.toUpperCase()} (PAID)');
-    sb.writeln('\nThank you for choosing Mautamu Sweet Shop! 🍰✨');
+    sb.writeln('\nThank you for choosing ${AppBrand.defaultShopName}! 🍽️✨');
 
     final pdfBytes = await generateReceiptPdf(order: order, items: items);
     final xFile = XFile.fromData(
@@ -224,7 +225,7 @@ class ReceiptPrinterService {
     await Share.shareXFiles(
       [xFile],
       text: sb.toString(),
-      subject: 'Mautamu Receipt - ${order.orderNumber}',
+      subject: '${AppBrand.appName} Receipt - ${order.orderNumber}',
     );
   }
 }

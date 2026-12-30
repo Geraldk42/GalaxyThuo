@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import '../../../../core/constants/app_categories.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/uuid_generator.dart';
@@ -34,11 +35,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
   String? _imagePath;
   final _picker = ImagePicker();
 
-  final _sweetEmojis = [
-    '🍬', '🍫', '🍭', '🍦', '🍧', '🍨',
-    '🍩', '🍪', '🎂', '🍰', '🧁', '🥧',
-    '🥤', '🧃', '☕', '🧋', '🍿', '🧇',
-  ];
+  final _productEmojis = AppCategories.productEmojis;
 
   @override
   void initState() {
@@ -55,7 +52,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
       text: p != null ? p.lowStockThreshold.toString() : '5',
     );
     _barcodeController = TextEditingController(text: p?.barcode ?? '');
-    _selectedCategory = p?.category ?? 'candy';
+    _selectedCategory = p?.category ?? AppCategories.defaultCategoryDbValue;
     _isActive = p?.isActive ?? true;
     _imagePath = p?.imageUrl;
   }
@@ -280,7 +277,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
                 spacing: 8,
                 runSpacing: 8,
                 alignment: WrapAlignment.center,
-                children: _sweetEmojis.map((emoji) {
+                children: _productEmojis.map((emoji) {
                   final isSelected = _selectedEmoji == emoji;
                   return InkWell(
                     onTap: () {
@@ -317,7 +314,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
               controller: _nameController,
               textCapitalization: TextCapitalization.words,
               style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600),
-              decoration: _inputDecoration('e.g. Strawberry Cupcake', Icons.fastfood_outlined),
+              decoration: _inputDecoration('e.g. Tusker Lager 500ml', Icons.fastfood_outlined),
               validator: (v) {
                 if (v == null || v.trim().isEmpty) return 'Please enter a product name';
                 return null;
@@ -336,15 +333,17 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
               ),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
-                  value: _selectedCategory,
+                  value: AppCategories.byDbValue(_selectedCategory) != null
+                      ? _selectedCategory
+                      : AppCategories.defaultCategoryDbValue,
                   isExpanded: true,
                   icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primary),
-                  items: const [
-                    DropdownMenuItem(value: 'candy', child: Text('🍬 Candy')),
-                    DropdownMenuItem(value: 'ice_cream', child: Text('🍦 Ice Cream')),
-                    DropdownMenuItem(value: 'cake', child: Text('🎂 Cakes')),
-                    DropdownMenuItem(value: 'soft_drink', child: Text('🥤 Soft Drinks')),
-                  ],
+                  items: AppCategories.all
+                      .map((cat) => DropdownMenuItem(
+                            value: cat.dbValue,
+                            child: Text('${cat.emoji} ${cat.label}'),
+                          ))
+                      .toList(),
                   onChanged: (cat) {
                     if (cat != null) setState(() => _selectedCategory = cat);
                   },

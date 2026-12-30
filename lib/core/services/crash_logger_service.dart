@@ -39,7 +39,7 @@ enum ErrorCategory {
   auth,
 }
 
-/// Unified tiered error and crash logging service for Mautamu POS.
+/// Unified tiered error and crash logging service for GalaxyThuo POS.
 ///
 /// Dispatches errors, warnings, UI rendering failures, and platform errors
 /// simultaneously to:

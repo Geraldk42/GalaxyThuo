@@ -1,8 +1,8 @@
 -- =============================================================================
--- MAUTAMU POS — COMPLETE DATABASE SCHEMA
+-- GALAXYTHUO POS — COMPLETE DATABASE SCHEMA
 -- =============================================================================
 -- This file documents both the local SQLite (Drift) schema and the remote 
--- Supabase (PostgreSQL) schema used by Mautamu POS.
+-- Supabase (PostgreSQL) schema used by GalaxyThuo POS.
 --
 -- Schema Version: 4 (includes barcode support for products)
 -- Last Updated: September 2026
@@ -11,14 +11,14 @@
 -- =============================================================================
 -- 1. LOCAL SQLITE SCHEMA (Drift v4)
 -- =============================================================================
--- SQLite database stored locally at: <AppDocumentsDir>/mautamu.sqlite
+-- SQLite database stored locally at: <AppDocumentsDir>/galaxythuo.sqlite
 -- Operates 100% offline-first.
 
 -- Products Table
 CREATE TABLE IF NOT EXISTS products (
     id TEXT PRIMARY KEY NOT NULL,
     name TEXT NOT NULL,
-    category TEXT NOT NULL,                -- 'candy' | 'ice_cream' | 'cake' | 'soft_drink'
+    category TEXT NOT NULL,                -- 'food' | 'beer' | 'spirits' | 'wine' | 'cocktails' | 'soft_drink'
     price REAL NOT NULL,
     image_url TEXT,                        -- local file path or cloud storage URL
     is_active INTEGER NOT NULL DEFAULT 1,  -- 1 = active, 0 = deactivated
@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS public.products (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID REFERENCES auth.users(id) DEFAULT auth.uid(),
     name TEXT NOT NULL,
-    category TEXT NOT NULL CHECK (category IN ('candy', 'ice_cream', 'cake', 'soft_drink')),
+    category TEXT NOT NULL CHECK (category IN ('food', 'beer', 'spirits', 'wine', 'cocktails', 'soft_drink')),
     price NUMERIC(10, 2) NOT NULL,
     image_url TEXT,
     is_active BOOLEAN DEFAULT true,

@@ -94,7 +94,7 @@ class GlobalErrorBoundary extends StatelessWidget {
 
                 // GK42 Calm Diagnosis Headline
                 Text(
-                  'Mautamu encountered an unexpected pause',
+                  'GalaxyThuo encountered an unexpected pause',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.inter(
                     fontWeight: FontWeight.w700,

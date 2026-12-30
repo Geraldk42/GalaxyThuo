@@ -2,8 +2,8 @@ import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mautamu/core/database/app_database.dart';
-import 'package:mautamu/core/sync/sync_engine.dart';
+import 'package:galaxythuo/core/database/app_database.dart';
+import 'package:galaxythuo/core/sync/sync_engine.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {

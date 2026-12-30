@@ -1,35 +1,55 @@
 import 'package:material_ui/material_ui.dart';
+import '../constants/app_categories.dart';
 
 abstract class AppColors {
-  // ── Primary interactive palette (Mautamu Sweet Pink) ───────────────────────
-  static const Color hotPink   = Color(0xFFFF1493); // Vibrant Mautamu Sweet Pink
-  static const Color lightPink = Color(0xFFFF69B4); // Sweet Bubblegum Pink
-  static const Color deepRose  = Color(0xFFD81B60); // Rich Raspberry Pink
+  // ── Primary interactive palette (GalaxyThuo Warm Amber & Charcoal) ─────────
+  static const Color amber       = Color(0xFFD97706); // Warm Amber Primary
+  static const Color amberLight  = Color(0xFFF59E0B); // Rich Gold / Dark Mode Primary
+  static const Color burntCopper = Color(0xFFB45309); // Deep Copper Accent
 
   // Semantic Aliases
-  static const Color primary      = hotPink;
-  static const Color primaryLight = lightPink;
+  static const Color primary      = amber;
+  static const Color primaryLight = amberLight;
+  static const Color deepAccent   = burntCopper;
 
-  // ── Backgrounds & Canvas (Apple Industrial Off-White) ─────────────────────
-  static const Color background  = Color(0xFFF5F5F7); // Apple Parchment Canvas
-  static const Color cardWhite   = Color(0xFFFFFFFF); // Pure White Surface
-  static const Color blushCard   = Color(0xFFFFF0F5); // Subtle Rose Cream Tint (Lavender Blush)
-  static const Color surfaceMuted = Color(0xFFEFEFF4); // Apple Grouped Table Inset
+  // Backward-compatible aliases (mapped to Warm Amber palette)
+  static const Color hotPink   = amber;
+  static const Color lightPink = amberLight;
+  static const Color deepRose  = burntCopper;
 
-  // ── Apple Industrial Neutrals (Typography) ────────────────────────────────
-  static const Color ink          = Color(0xFF1D1D1F); // Apple Deep Charcoal (Headings & Primary)
-  static const Color inkSecondary = Color(0xFF6E6E73); // Apple Secondary Label
-  static const Color inkMuted     = Color(0xFF86868B); // Apple Tertiary / Placeholder
-  static const Color inkTertiary  = inkMuted;          // Apple Tertiary Label
+  // ── Light Mode Backgrounds & Canvas ───────────────────────────────────────
+  static const Color background   = Color(0xFFF8F7F4); // Warm Stone Canvas
+  static const Color cardWhite    = Color(0xFFFFFFFF); // Pure White Surface
+  static const Color accentTint   = Color(0xFFFFFBEB); // Subtle Warm Amber Tint
+  static const Color blushCard    = accentTint;        // Backward-compatible alias
+  static const Color surfaceMuted = Color(0xFFF1EFEA); // Warm Grouped Inset
 
-  // Legacy Semantic Aliases (Maintains full backward-compatibility)
+  // ── Dark Mode Backgrounds & Canvas ────────────────────────────────────────
+  static const Color darkBackground      = Color(0xFF121212); // Deep Charcoal Canvas
+  static const Color darkSurface         = Color(0xFF1C1917); // Warm Charcoal Card
+  static const Color darkSurfaceElevated = Color(0xFF292524); // Elevated Bar Surface
+  static const Color darkAccentTint      = Color(0xFF2D2212); // Warm Amber Dark Tint
+
+  // ── Typography Neutrals (Light) ───────────────────────────────────────────
+  static const Color ink          = Color(0xFF1C1917); // Warm Deep Charcoal
+  static const Color inkSecondary = Color(0xFF57534E); // Warm Stone Secondary
+  static const Color inkMuted     = Color(0xFF78716C); // Muted Stone Tertiary
+  static const Color inkTertiary  = inkMuted;
+
+  // ── Typography Neutrals (Dark) ────────────────────────────────────────────
+  static const Color darkInk          = Color(0xFFF5F5F4); // Warm Off-White
+  static const Color darkInkSecondary = Color(0xFFA8A29E); // Warm Stone Grey
+  static const Color darkInkMuted     = Color(0xFF78716C);
+
+  // Legacy Semantic Aliases
   static const Color textDark   = ink;
   static const Color textMedium = inkSecondary;
   static const Color textLight  = inkMuted;
 
-  // ── Hairline Borders (Crisp 1px Apple Inset Separators) ───────────────────
-  static const Color borderHairline       = Color(0xFFE5E5EA); // Standard iOS Separator
-  static const Color borderHairlineSubtle = Color(0xFFF2F2F7); // Ultra-light divider
+  // ── Hairline Borders ──────────────────────────────────────────────────────
+  static const Color borderHairline       = Color(0xFFE7E5E4);
+  static const Color borderHairlineSubtle = Color(0xFFF5F5F4);
+  static const Color darkBorderHairline   = Color(0xFF292524);
 
   // ── Status & Feedback ─────────────────────────────────────────────────────
   static const Color success = Color(0xFF10B981); // Emerald Green
@@ -37,30 +57,15 @@ abstract class AppColors {
   static const Color error   = Color(0xFFEF4444); // Crimson Red
   static const Color offline = Color(0xFF94A3B8); // Slate Grey
 
-  // ── Shadows (Ultra-subtle diffused elevation) ─────────────────────────────
-  static const Color cardShadow  = Color(0x08000000); // 3% Black ambient
-  static const Color pinkShadow  = Color(0x28FF1493); // Sweet Pink ambient glow
+  // ── Shadows ───────────────────────────────────────────────────────────────
+  static const Color cardShadow    = Color(0x08000000);
+  static const Color primaryShadow = Color(0x28D97706); // Warm Amber ambient glow
+  static const Color pinkShadow    = primaryShadow;     // Backward-compatible alias
 
-  // ── Category backgrounds (Curated gourmet tints for product card visuals) ──
-  static const Color candyBg     = Color(0xFFFCE7F3); // Rose Cream
-  static const Color iceCreamBg  = Color(0xFFE0F2FE); // Glacier Sky
-  static const Color cakeBg      = Color(0xFFFEF3C7); // Warm Brioche
-  static const Color softDrinkBg = Color(0xFFDCFCE7); // Fresh Mint
+  // ── Category helpers (delegated to AppCategories single source of truth) ──
+  static Color categoryBg(String category, {bool isDark = false}) =>
+      AppCategories.bgColorFor(category, isDark: isDark);
 
-  // ── Category helpers (Preserved strictly for product cards) ───────────────
-  static Color categoryBg(String category) => switch (category) {
-    'candy'      => candyBg,
-    'ice_cream'  => iceCreamBg,
-    'cake'       => cakeBg,
-    'soft_drink' => softDrinkBg,
-    _            => const Color(0xFFF3F4F6),
-  };
-
-  static String categoryEmoji(String category) => switch (category) {
-    'candy'      => '🍬',
-    'ice_cream'  => '🍦',
-    'cake'       => '🎂',
-    'soft_drink' => '🥤',
-    _            => '🍭',
-  };
+  static String categoryEmoji(String category) =>
+      AppCategories.emojiFor(category);
 }

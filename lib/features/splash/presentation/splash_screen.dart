@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-/// Instantaneous, orientation-aware brand splash screen for Mautamu POS.
+/// Instantaneous, orientation-aware brand splash screen for GalaxyThuo POS.
 /// Displays the user-crafted portrait or landscape artwork with 0 unnecessary delay.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -49,7 +49,7 @@ class _SplashScreenState extends State<SplashScreen> {
         : 'assets/images/splash_landscape.png';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF5F8),
+      backgroundColor: const Color(0xFF1C1917),
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         // Any tap instantly dismisses the splash with zero delay
@@ -62,11 +62,11 @@ class _SplashScreenState extends State<SplashScreen> {
           alignment: Alignment.center,
           errorBuilder: (_, _, _) => const Center(
             child: Text(
-              'Mautamu',
+              'GalaxyThuo',
               style: TextStyle(
                 fontSize: 32,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFFFF1493),
+                color: Color(0xFFF59E0B),
               ),
             ),
           ),

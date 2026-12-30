@@ -1,8 +1,8 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mautamu/core/services/app_update_service.dart';
-import 'package:mautamu/core/sync/sync_engine.dart';
-import 'package:mautamu/core/sync/sync_provider.dart';
+import 'package:galaxythuo/core/services/app_update_service.dart';
+import 'package:galaxythuo/core/sync/sync_engine.dart';
+import 'package:galaxythuo/core/sync/sync_provider.dart';
 
 void main() {
   group('Sync Models Tests', () {

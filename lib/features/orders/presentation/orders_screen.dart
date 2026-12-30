@@ -160,16 +160,16 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
               children: [
                 _buildOrdersList(
                   asyncOrders: todayOrdersAsync,
-                  emptyTitle: 'No sweet orders yet today',
-                  emptySubtitle: 'Ring up a customer to see today’s sweet sales appear here!',
+                  emptyTitle: 'No orders yet today',
+                  emptySubtitle: 'Ring up a customer to see today’s sales appear here!',
                   onRefresh: () async {
                     ref.invalidate(todayOrdersProvider);
                   },
                 ),
                 _buildOrdersList(
                   asyncOrders: allOrdersAsync,
-                  emptyTitle: 'No sweet orders recorded',
-                  emptySubtitle: 'All past sweet orders will be preserved safely offline.',
+                  emptyTitle: 'No orders recorded',
+                  emptySubtitle: 'All past orders will be preserved safely offline.',
                   onRefresh: () async {
                     ref.invalidate(allOrdersProvider);
                   },

@@ -84,7 +84,7 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
     try {
       final stream = OtaUpdate().execute(
         widget.updateInfo.apkUrl,
-        destinationFilename: 'mautamu_${widget.updateInfo.versionCode}.apk',
+        destinationFilename: 'galaxythuo_${widget.updateInfo.versionCode}.apk',
       );
 
       _otaSubscription = stream.listen(

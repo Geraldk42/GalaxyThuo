@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/constants/app_brand.dart';
 import '../../../core/security/auth_state_provider.dart';
 import '../../../core/security/owner_session_provider.dart';
 import '../../../core/security/widgets/change_pin_dialog.dart';
@@ -23,6 +24,7 @@ import '../../products/presentation/products_management_screen.dart';
 import '../../sell/data/providers/database_provider.dart';
 import '../data/providers/payment_methods_provider.dart';
 import '../data/providers/tax_settings_provider.dart';
+import '../data/providers/theme_provider.dart';
 import 'widgets/staff_management_sheet.dart';
 import 'widgets/supabase_auth_dialog.dart';
 
@@ -379,7 +381,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Mautamu Sweet Shop',
+                        AppBrand.defaultShopName,
                         style: GoogleFonts.inter(
                           fontWeight: FontWeight.w700,
                           fontSize: 17,
@@ -416,6 +418,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   MaterialPageRoute(builder: (_) => const ProductsManagementScreen()),
                 );
               },
+            ),
+          ]),
+          const SizedBox(height: 24),
+
+          // Appearance (Light / Dark / System)
+          _buildSectionHeader('APPEARANCE'),
+          _buildCardContainer([
+            _buildRowTile(
+              icon: Icons.brightness_6_outlined,
+              title: 'Theme Mode',
+              subtitle: switch (ref.watch(themeModeProvider)) {
+                ThemeMode.light => 'Light Mode',
+                ThemeMode.dark => 'Dark Mode',
+                ThemeMode.system => 'Match System',
+              },
+              trailingWidget: SegmentedButton<ThemeMode>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: ThemeMode.system, label: Text('Auto')),
+                  ButtonSegment(value: ThemeMode.light, label: Text('Light')),
+                  ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+                ],
+                selected: {ref.watch(themeModeProvider)},
+                onSelectionChanged: (sel) {
+                  ref.read(themeModeProvider.notifier).setThemeMode(sel.first);
+                },
+                style: const ButtonStyle(
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
             ),
           ]),
           const SizedBox(height: 24),
@@ -706,7 +739,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               trailingWidget: OutlinedButton(
                 onPressed: () async {
                   if (Sentry.isEnabled) {
-                    final id = await Sentry.captureMessage('Test connection event from Mautamu POS $_appVersion');
+                    final id = await Sentry.captureMessage('Test connection event from GalaxyThuo POS $_appVersion');
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(

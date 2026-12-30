@@ -160,7 +160,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
         elevation: 0,
         titleSpacing: 16,
         title: Text(
-          'Mautamu',
+          'GalaxyThuo',
           style: GoogleFonts.inter(
             color: AppColors.primary,
             fontWeight: FontWeight.w800,
@@ -220,7 +220,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
                         color: AppColors.ink,
                       ),
                       decoration: InputDecoration(
-                        hintText: 'Search sweets or scan...',
+                        hintText: 'Search menu or scan...',
                         hintStyle: GoogleFonts.inter(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w400,
@@ -332,8 +332,8 @@ class _SellScreenState extends ConsumerState<SellScreen> {
                             const SizedBox(height: 14),
                             Text(
                               hasSearchQuery
-                                  ? 'No sweets matching "${_searchController.text.trim()}"'
-                                  : 'No sweets found in this category',
+                                  ? 'No items matching "${_searchController.text.trim()}"'
+                                  : 'No items found in this category',
                               textAlign: TextAlign.center,
                               style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.ink),
                             ),

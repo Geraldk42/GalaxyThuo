@@ -195,7 +195,7 @@ class ReleaseNotesService {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      "What's New in Mautamu POS",
+                      "What's New in GalaxyThuo POS",
                       style: GoogleFonts.poppins(
                         fontWeight: FontWeight.w800,
                         fontSize: 18,

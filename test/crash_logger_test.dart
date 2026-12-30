@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mautamu/core/services/crash_logger_service.dart';
+import 'package:galaxythuo/core/services/crash_logger_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -54,7 +54,7 @@ Future<void> main() async {
   );
 
   const app = ProviderScope(
-    child: MautamuApp(),
+    child: GalaxyThuoApp(),
   );
 
   // If SENTRY_DSN is present, boot with Sentry monitoring; otherwise boot directly.

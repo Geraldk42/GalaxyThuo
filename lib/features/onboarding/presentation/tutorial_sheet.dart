@@ -71,11 +71,11 @@ class TutorialSheet extends StatefulWidget {
     TutorialStep(
       emoji: '👋',
       badge: 'Welcome Cashier',
-      title: 'Welcome to Mautamu POS!',
-      subtitle: 'Your fast and easy station for serving customers, ringing up sweet treats, and completing sales without hassle.',
+      title: 'Welcome to GalaxyThuo POS!',
+      subtitle: 'Your fast and easy station for serving guests, ringing up food and drinks, and completing sales without hassle.',
       highlights: [
         'Ring up items quickly by tapping or searching product names',
-        'Use the top category chips (Candy, Ice Cream, Cake, Soft Drinks) for quick filtering',
+        'Use the top category chips (Food, Beer, Spirits, Wine, Cocktails, Drinks) for quick filtering',
         'Works seamlessly offline — continue selling even if internet drops',
       ],
       proTip: 'Need to switch operators or step away? Tap your name badge at the top right to switch or lock the terminal.',
@@ -123,8 +123,8 @@ class TutorialSheet extends StatefulWidget {
     TutorialStep(
       emoji: '🍬',
       badge: 'Getting Started',
-      title: 'Fast Sweet Shop POS',
-      subtitle: 'Engineered for candy counters, bakeries, ice cream parlors & drink shops. Designed to run offline-first with zero checkout lag.',
+      title: 'Fast Bar & Restaurant POS',
+      subtitle: 'Engineered for bars, lounges, restaurants & grills. Designed to run offline-first with zero checkout lag.',
       highlights: [
         'Lightning-fast item selection and live ticket calculations',
         'Works 100% offline — sales never stop when internet drops',

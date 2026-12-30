@@ -116,12 +116,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'Your cart is waiting for sweets',
+                        'Your cart is empty',
                         style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: AppColors.ink, fontSize: 17, letterSpacing: -0.3),
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Add some delicious cupcakes, candy, or gelato to begin checkout.',
+                        'Add food, drinks, or cocktails to begin checkout.',
                         textAlign: TextAlign.center,
                         style: GoogleFonts.inter(fontSize: 13, color: AppColors.inkSecondary),
                       ),
@@ -129,7 +129,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       FilledButton.icon(
                         onPressed: () => context.pop(),
                         icon: const Icon(Icons.arrow_back_rounded, size: 16),
-                        label: Text('Browse Sweet Catalog', style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13)),
+                        label: Text('Browse Menu', style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13)),
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

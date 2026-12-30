@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'core/constants/app_brand.dart';
 import 'core/security/auth_state_provider.dart';
 import 'core/services/app_update_service.dart';
 import 'core/sync/sync_provider.dart';
-import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/app_update_dialog.dart';
 import 'core/widgets/offline_banner.dart';
@@ -12,6 +12,7 @@ import 'features/sell/presentation/sell_screen.dart';
 import 'features/checkout/presentation/checkout_screen.dart';
 import 'features/orders/presentation/orders_screen.dart';
 import 'features/reports/presentation/reports_screen.dart';
+import 'features/settings/data/providers/theme_provider.dart';
 import 'features/settings/presentation/settings_screen.dart';
 import 'features/splash/presentation/splash_screen.dart';
 
@@ -68,17 +69,20 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
-class MautamuApp extends ConsumerWidget {
-  const MautamuApp({super.key});
+class GalaxyThuoApp extends ConsumerWidget {
+  const GalaxyThuoApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp.router(
-      title: 'Mautamu POS',
+      title: AppBrand.appFullName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: themeMode,
       routerConfig: router,
     );
   }
@@ -155,7 +159,7 @@ class _MainScaffoldState extends ConsumerState<_MainScaffold> {
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: Theme.of(context).cardColor,
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.04),
@@ -170,7 +174,7 @@ class _MainScaffoldState extends ConsumerState<_MainScaffold> {
             i,
             initialLocation: i == effectiveIndex,
           ),
-          backgroundColor: AppColors.cardWhite,
+          backgroundColor: Theme.of(context).cardColor,
           elevation: 0,
           height: 68,
           destinations: destinations,

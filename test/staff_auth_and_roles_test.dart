@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mautamu/core/security/auth_state_provider.dart';
-import 'package:mautamu/core/security/pin_service.dart';
+import 'package:galaxythuo/core/security/auth_state_provider.dart';
+import 'package:galaxythuo/core/security/pin_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

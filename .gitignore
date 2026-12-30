@@ -43,6 +43,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/build/
 
 # Secrets — never commit these
 .env.json
@@ -54,6 +55,7 @@ keystore_base64.txt
 *.p12
 key.properties
 *.apk
+galaxythuo-release.jks
 
 .sentry-native/
 docs/design/DESIGN-apple.md

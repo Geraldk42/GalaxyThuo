@@ -3,7 +3,7 @@ import 'package:drift/drift.dart';
 class Products extends Table {
   TextColumn get id       => text()();
   TextColumn get name     => text()();
-  TextColumn get category => text()(); // candy | ice_cream | cake | soft_drink
+  TextColumn get category => text()(); // food | beer | spirits | wine | cocktails | soft_drink
   RealColumn get price    => real()();
   TextColumn get imageUrl => text().nullable()();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();

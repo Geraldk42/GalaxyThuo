@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/constants/app_categories.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
 
@@ -14,12 +15,9 @@ class SalesByCategoryChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final categories = [
-      (key: 'candy', label: 'Candy', color: AppColors.primary),
-      (key: 'ice_cream', label: 'Ice Cream', color: const Color(0xFF30B0C7)),
-      (key: 'cake', label: 'Cakes', color: const Color(0xFFFF9500)),
-      (key: 'soft_drink', label: 'Drinks', color: const Color(0xFF5856D6)),
-    ];
+    final categories = AppCategories.all
+        .map((c) => (key: c.dbValue, label: c.shortLabel, color: c.chartColor))
+        .toList();
 
     final maxVal = categoryTotals.values.fold(0.0, (max, v) => v > max ? v : max);
     final maxY = maxVal > 0 ? maxVal * 1.25 : 1000.0;

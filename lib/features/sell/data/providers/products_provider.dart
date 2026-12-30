@@ -4,9 +4,11 @@ import 'database_provider.dart';
 
 enum ProductCategory {
   all('All', null),
-  candy('Candy', 'candy'),
-  iceCream('Ice Cream', 'ice_cream'),
-  cake('Cakes', 'cake'),
+  food('Food', 'food'),
+  beer('Beer', 'beer'),
+  spirits('Spirits', 'spirits'),
+  wine('Wine', 'wine'),
+  cocktails('Cocktails', 'cocktails'),
   softDrink('Soft Drinks', 'soft_drink');
 
   final String label;

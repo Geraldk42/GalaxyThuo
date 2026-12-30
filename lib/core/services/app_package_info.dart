@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 
 class AppPackageInfo {
-  static const _channel = MethodChannel('com.mautamu.app/package_info');
+  static const _channel = MethodChannel('com.galaxythuo.app/package_info');
 
   final String version;
   final String buildNumber;

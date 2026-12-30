@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mautamu/core/services/app_package_info.dart';
-import 'package:mautamu/core/utils/currency_formatter.dart';
+import 'package:galaxythuo/core/services/app_package_info.dart';
+import 'package:galaxythuo/core/utils/currency_formatter.dart';
 
 void main() {
   group('CurrencyFormatter tests', () {

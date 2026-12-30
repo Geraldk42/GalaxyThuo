@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mautamu/features/reports/data/providers/reports_provider.dart';
-import 'package:mautamu/features/reports/data/services/reports_export_service.dart';
+import 'package:galaxythuo/features/reports/data/providers/reports_provider.dart';
+import 'package:galaxythuo/features/reports/data/services/reports_export_service.dart';
 
 void main() {
   group('ReportSummary Tests', () {
@@ -14,9 +14,11 @@ void main() {
       expect(summary.mpesaTotal, 0.0);
       expect(summary.cardTotal, 0.0);
       expect(summary.topProducts, isEmpty);
-      expect(summary.categoryTotals['candy'], 0.0);
-      expect(summary.categoryTotals['ice_cream'], 0.0);
-      expect(summary.categoryTotals['cake'], 0.0);
+      expect(summary.categoryTotals['food'], 0.0);
+      expect(summary.categoryTotals['beer'], 0.0);
+      expect(summary.categoryTotals['spirits'], 0.0);
+      expect(summary.categoryTotals['wine'], 0.0);
+      expect(summary.categoryTotals['cocktails'], 0.0);
       expect(summary.categoryTotals['soft_drink'], 0.0);
     });
 
@@ -39,16 +41,18 @@ void main() {
         cardTotal: 0.0,
         topProducts: [
           const TopProductItem(
-            name: 'Choco Donut',
+            name: 'Nyama Choma Platter',
             quantity: 20,
             totalRevenue: 1600.0,
-            category: 'cake',
+            category: 'food',
           ),
         ],
         categoryTotals: {
-          'candy': 400.0,
-          'ice_cream': 500.0,
-          'cake': 1600.0,
+          'food': 1600.0,
+          'beer': 500.0,
+          'spirits': 400.0,
+          'wine': 0.0,
+          'cocktails': 0.0,
           'soft_drink': 0.0,
         },
       );
@@ -58,13 +62,13 @@ void main() {
         range: DateRangeFilter.thisWeek,
       );
 
-      expect(csv, contains('MAUTAMU POS - SALES & REVENUE REPORT'));
+      expect(csv, contains('GALAXYTHUO POS - SALES & REVENUE REPORT'));
       expect(csv, contains('Report Period,This Week'));
       expect(csv, contains('Total Revenue (KES),2500.00'));
       expect(csv, contains('Total Orders Completed,10'));
       expect(csv, contains('M-Pesa,1500.00'));
       expect(csv, contains('Cash,1000.00'));
-      expect(csv, contains('Choco Donut,cake,20,1600.00'));
+      expect(csv, contains('Nyama Choma Platter,food,20,1600.00'));
 
       final customCsv = ReportsExportService.generateCsvString(
         summary: summary,

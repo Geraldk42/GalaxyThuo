@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mautamu/features/onboarding/presentation/tutorial_sheet.dart';
-import 'package:mautamu/core/services/release_notes_service.dart';
+import 'package:galaxythuo/features/onboarding/presentation/tutorial_sheet.dart';
+import 'package:galaxythuo/core/services/release_notes_service.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-import 'package:mautamu/core/services/app_package_info.dart';
+import 'package:galaxythuo/core/services/app_package_info.dart';
 
 void main() {
   group('Comprehensive Tutorial & Onboarding Tests', () {
@@ -59,7 +59,7 @@ void main() {
       expect(await TutorialSheet.shouldShowCashierTutorial(staff2), isTrue);
     });
 
-    test('Tutorial covers all core features of Mautamu POS', () {
+    test('Tutorial covers all core features of GalaxyThuo POS', () {
       final badges = TutorialSheet.steps.map((s) => s.badge).toList();
       expect(badges, contains('Getting Started'));
       expect(badges, contains('Selling & Scanner'));

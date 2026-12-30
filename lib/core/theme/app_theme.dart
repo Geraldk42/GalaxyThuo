@@ -5,14 +5,17 @@ import 'app_colors.dart';
 class AppTheme {
   static ThemeData get light => ThemeData(
     useMaterial3: true,
+    brightness: Brightness.light,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.hotPink,
-      primary: AppColors.hotPink,
-      secondary: AppColors.lightPink,
+      seedColor: AppColors.primary,
+      brightness: Brightness.light,
+      primary: AppColors.primary,
+      secondary: AppColors.primaryLight,
       surface: AppColors.cardWhite,
       onPrimary: Colors.white,
     ),
     scaffoldBackgroundColor: AppColors.background,
+    cardColor: AppColors.cardWhite,
     textTheme: GoogleFonts.interTextTheme().copyWith(
       headlineLarge:  GoogleFonts.inter(color: AppColors.ink, fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.6),
       headlineMedium: GoogleFonts.inter(color: AppColors.ink, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4),
@@ -39,26 +42,26 @@ class AppTheme {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.cardWhite,
       elevation: 0,
-      indicatorColor: AppColors.hotPink.withValues(alpha: 0.12),
+      indicatorColor: AppColors.primary.withValues(alpha: 0.14),
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return GoogleFonts.inter(
           fontSize: 11,
           fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-          color: selected ? AppColors.hotPink : AppColors.inkSecondary,
+          color: selected ? AppColors.primary : AppColors.inkSecondary,
         );
       }),
       iconTheme: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return IconThemeData(
-          color: selected ? AppColors.hotPink : AppColors.inkSecondary,
+          color: selected ? AppColors.primary : AppColors.inkSecondary,
           size: 22,
         );
       }),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.hotPink,
+        backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         minimumSize: const Size(64, 46),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -79,14 +82,14 @@ class AppTheme {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.hotPink, width: 1.5),
+        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
       ),
       hintStyle: GoogleFonts.inter(color: AppColors.inkMuted, fontSize: 14),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.cardWhite,
-      selectedColor: AppColors.hotPink,
+      selectedColor: AppColors.primary,
       labelStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500),
       side: const BorderSide(color: AppColors.borderHairline, width: 1),
       shape: const StadiumBorder(),
@@ -98,6 +101,117 @@ class AppTheme {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: AppColors.borderHairline, width: 1),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+    ),
+  );
+
+  static ThemeData get dark => ThemeData(
+    useMaterial3: true,
+    brightness: Brightness.dark,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: AppColors.amberLight,
+      brightness: Brightness.dark,
+      primary: AppColors.amberLight,
+      secondary: AppColors.amber,
+      surface: AppColors.darkSurface,
+      onPrimary: AppColors.ink,
+    ),
+    scaffoldBackgroundColor: AppColors.darkBackground,
+    cardColor: AppColors.darkSurface,
+    textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme).copyWith(
+      headlineLarge:  GoogleFonts.inter(color: AppColors.darkInk, fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.6),
+      headlineMedium: GoogleFonts.inter(color: AppColors.darkInk, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4),
+      titleLarge:     GoogleFonts.inter(color: AppColors.darkInk, fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.3),
+      titleMedium:    GoogleFonts.inter(color: AppColors.darkInk, fontSize: 15, fontWeight: FontWeight.w600),
+      bodyLarge:      GoogleFonts.inter(color: AppColors.darkInk, fontSize: 15, fontWeight: FontWeight.w400),
+      bodyMedium:     GoogleFonts.inter(color: AppColors.darkInkSecondary, fontSize: 13, fontWeight: FontWeight.w400),
+      bodySmall:      GoogleFonts.inter(color: AppColors.darkInkMuted, fontSize: 12, fontWeight: FontWeight.w400),
+      labelLarge:     GoogleFonts.inter(color: AppColors.darkInk, fontSize: 14, fontWeight: FontWeight.w600),
+    ),
+    appBarTheme: AppBarTheme(
+      backgroundColor: AppColors.darkBackground,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      titleTextStyle: GoogleFonts.inter(
+        color: AppColors.darkInk,
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.4,
+      ),
+      iconTheme: const IconThemeData(color: AppColors.darkInk),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: AppColors.darkSurface,
+      elevation: 0,
+      indicatorColor: AppColors.amberLight.withValues(alpha: 0.18),
+      labelTextStyle: WidgetStateProperty.resolveWith((states) {
+        final selected = states.contains(WidgetState.selected);
+        return GoogleFonts.inter(
+          fontSize: 11,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+          color: selected ? AppColors.amberLight : AppColors.darkInkSecondary,
+        );
+      }),
+      iconTheme: WidgetStateProperty.resolveWith((states) {
+        final selected = states.contains(WidgetState.selected);
+        return IconThemeData(
+          color: selected ? AppColors.amberLight : AppColors.darkInkSecondary,
+          size: 22,
+        );
+      }),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.amberLight,
+        foregroundColor: AppColors.ink,
+        minimumSize: const Size(64, 46),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600),
+        elevation: 0,
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: AppColors.darkSurface,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.darkBorderHairline, width: 1),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.darkBorderHairline, width: 1),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.amberLight, width: 1.5),
+      ),
+      hintStyle: GoogleFonts.inter(color: AppColors.darkInkMuted, fontSize: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: AppColors.darkSurface,
+      selectedColor: AppColors.amberLight,
+      labelStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.darkInk),
+      side: const BorderSide(color: AppColors.darkBorderHairline, width: 1),
+      shape: const StadiumBorder(),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    ),
+    cardTheme: CardThemeData(
+      color: AppColors.darkSurface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.darkBorderHairline, width: 1),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
