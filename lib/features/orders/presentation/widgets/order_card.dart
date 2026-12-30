@@ -1,0 +1,231 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
+import '../../../../core/database/app_database.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/currency_formatter.dart';
+import 'order_detail_sheet.dart';
+
+class OrderCard extends StatelessWidget {
+  final Order order;
+
+  const OrderCard({super.key, required this.order});
+
+  @override
+  Widget build(BuildContext context) {
+    final date = DateTime.tryParse(order.createdAt) ?? DateTime.now();
+    final formattedTime = DateFormat('hh:mm a').format(date);
+    final formattedDate = DateFormat('dd MMM').format(date);
+
+    final (badgeBg, badgeText, badgeEmoji) = switch (order.paymentMethod.toLowerCase()) {
+      'cash' => (const Color(0xFFE8F5E9), const Color(0xFF2E7D32), '💵 Cash'),
+      'mpesa' => (const Color(0xFFE3F2FD), const Color(0xFF1565C0), '📱 M-Pesa'),
+      'card' => (const Color(0xFFF3E5F5), const Color(0xFF7B1FA2), '💳 Card'),
+      _ => (Colors.grey.shade100, Colors.grey.shade800, order.paymentMethod),
+    };
+
+    final customer = order.customerName;
+    final cashier = order.cashierName;
+    final hasCustomer = customer != null && customer.isNotEmpty;
+    final hasCashier = cashier != null && cashier.isNotEmpty;
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () {
+            showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              builder: (_) => OrderDetailSheet(order: order),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Top row: Order number, date & time, payment badge
+                Row(
+                  children: [
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryLight.withValues(alpha: 0.2),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Text('🛍️', style: TextStyle(fontSize: 14)),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  order.orderNumber,
+                                  style: GoogleFonts.inter(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15,
+                                    color: AppColors.ink,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  '$formattedDate • $formattedTime',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    color: AppColors.inkSecondary,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: badgeBg,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        badgeEmoji,
+                        style: GoogleFonts.inter(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11,
+                          color: badgeText,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                if (hasCustomer || hasCashier) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      if (hasCustomer)
+                        Flexible(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.person_outline_rounded, size: 14, color: AppColors.inkTertiary),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  'Customer: $customer',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    color: AppColors.inkSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (hasCustomer && hasCashier)
+                        const SizedBox(width: 12),
+                      if (hasCashier)
+                        Flexible(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.badge_outlined, size: 14, color: AppColors.inkTertiary),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  'Staff: $cashier',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    color: AppColors.inkSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+
+                const SizedBox(height: 12),
+                const Divider(height: 1),
+                const SizedBox(height: 12),
+
+                // Bottom row: Total amount & Details hint
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Total Paid',
+                          style: GoogleFonts.inter(fontSize: 11, color: AppColors.textLight),
+                        ),
+                        Text(
+                          formatPrice(order.total),
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        Text(
+                          'View items',
+                          style: GoogleFonts.inter(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                            color: AppColors.textMedium,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: 12,
+                          color: AppColors.textLight,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

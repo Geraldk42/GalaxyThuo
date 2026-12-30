@@ -1,0 +1,551 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/currency_formatter.dart';
+import '../../sell/data/providers/cart_provider.dart';
+import '../../settings/data/providers/tax_settings_provider.dart';
+import '../../settings/data/providers/payment_methods_provider.dart';
+import '../../sell/domain/cart_item.dart';
+
+class CheckoutScreen extends ConsumerStatefulWidget {
+  const CheckoutScreen({super.key});
+  @override
+  ConsumerState<CheckoutScreen> createState() => _CheckoutScreenState();
+}
+
+class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
+  PaymentMethod _payment = PaymentMethod.cash;
+  final _customerCtrl = TextEditingController();
+  bool _processing = false;
+  bool _success    = false;
+
+  @override
+  void dispose() {
+    _customerCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _completeSale() async {
+    setState(() => _processing = true);
+    try {
+      await ref.read(cartProvider.notifier).completeSale(
+        payment: _payment,
+        customerName: _customerCtrl.text.trim().isEmpty ? null : _customerCtrl.text.trim(),
+      );
+      HapticFeedback.mediumImpact(); // Vibration on sale completion
+      setState(() { _processing = false; _success = true; });
+      await Future.delayed(const Duration(seconds: 2));
+      if (mounted) context.pop();
+    } catch (e) {
+      setState(() => _processing = false);
+      if (mounted) {
+        final errorText = e is StateError ? e.message : 'Sale failed. Please try again.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errorText, style: GoogleFonts.inter()),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cart                 = ref.watch(cartProvider);
+    final isTaxEnabled         = ref.watch(taxEnabledProvider);
+    final taxRate              = ref.watch(taxRateProvider);
+    final activePaymentMethods = ref.watch(paymentMethodsProvider).activeMethods;
+    final notifier             = ref.read(cartProvider.notifier);
+
+    if (_success) return _SuccessOverlay();
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: Text(
+          'Review Order',
+          style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 18, letterSpacing: -0.3, color: AppColors.ink),
+        ),
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.ink, size: 18),
+          onPressed: () => context.pop(),
+        ),
+        actions: [
+          if (cart.isNotEmpty)
+            TextButton(
+              onPressed: () => ref.read(cartProvider.notifier).clear(),
+              child: Text(
+                'Clear All',
+                style: GoogleFonts.inter(color: AppColors.error, fontWeight: FontWeight.w600, fontSize: 13),
+              ),
+            ),
+        ],
+      ),
+      body: cart.isEmpty
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+                  decoration: BoxDecoration(
+                    color: AppColors.blushCard,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: const Color(0xFFFBCFE8)),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: const Color(0xFFFBCFE8)),
+                        ),
+                        child: const Icon(Icons.shopping_bag_outlined, size: 28, color: AppColors.primary),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Your cart is waiting for sweets',
+                        style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: AppColors.ink, fontSize: 17, letterSpacing: -0.3),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Add some delicious cupcakes, candy, or gelato to begin checkout.',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.inter(fontSize: 13, color: AppColors.inkSecondary),
+                      ),
+                      const SizedBox(height: 20),
+                      FilledButton.icon(
+                        onPressed: () => context.pop(),
+                        icon: const Icon(Icons.arrow_back_rounded, size: 16),
+                        label: Text('Browse Sweet Catalog', style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13)),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          : Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    children: [
+                      ...cart.map((item) => _CartItemRow(item: item)),
+                      const SizedBox(height: 16),
+                      _OrderTotals(
+                        subtotal: notifier.subtotal,
+                        tax: notifier.tax,
+                        taxRate: taxRate,
+                        total: notifier.total,
+                        isTaxEnabled: isTaxEnabled,
+                      ),
+                      const SizedBox(height: 16),
+                      _PaymentSelector(
+                        selected: _payment,
+                        availableMethods: activePaymentMethods,
+                        onChanged: (m) => setState(() => _payment = m),
+                      ),
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: _customerCtrl,
+                        maxLength: 50,
+                        buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
+                        textAlignVertical: TextAlignVertical.center,
+                        style: GoogleFonts.inter(fontSize: 14, color: AppColors.ink),
+                        decoration: InputDecoration(
+                          hintText: 'Customer name (optional)',
+                          prefixIcon: const Icon(Icons.person_outline_rounded, color: AppColors.inkMuted, size: 20),
+                          filled: true,
+                          fillColor: Colors.white,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: AppColors.borderHairline),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: AppColors.borderHairline),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  child: ElevatedButton(
+                    onPressed: _processing ? null : _completeSale,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(double.infinity, 54),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      elevation: 0,
+                    ),
+                    child: _processing
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.check_circle_outline_rounded, size: 20),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Complete Sale • ${formatPrice(notifier.total)}',
+                                style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+// ── Cart item row ─────────────────────────────────────────────────────────────
+class _CartItemRow extends ConsumerWidget {
+  final CartItem item;
+  const _CartItemRow({required this.item});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notifier = ref.read(cartProvider.notifier);
+    return Dismissible(
+      key: ValueKey(item.productId),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 16),
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        decoration: BoxDecoration(color: AppColors.error, borderRadius: BorderRadius.circular(14)),
+        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+      ),
+      onDismissed: (_) => notifier.remove(item.productId),
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.borderHairline),
+          boxShadow: const [
+            BoxShadow(color: AppColors.cardShadow, blurRadius: 4, offset: Offset(0, 1)),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: AppColors.blushCard,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.borderHairlineSubtle),
+              ),
+              child: Center(
+                child: Text(
+                  AppColors.categoryEmoji(''),
+                  style: const TextStyle(fontSize: 20),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.productName,
+                    style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 14, letterSpacing: -0.2, color: AppColors.ink),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    formatPrice(item.unitPrice),
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      fontFeatures: [const FontFeature.tabularFigures()],
+                      color: AppColors.inkSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Stepper controls
+            Row(
+              children: [
+                _StepBtn(
+                  icon: Icons.remove_rounded,
+                  onTap: () => notifier.decrement(item.productId),
+                ),
+                SizedBox(
+                  width: 32,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 150),
+                    child: Text(
+                      '${item.quantity}',
+                      key: ValueKey(item.quantity),
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.inter(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        fontFeatures: [const FontFeature.tabularFigures()],
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                ),
+                _StepBtn(
+                  icon: Icons.add_rounded,
+                  enabled: item.quantity < item.maxStock,
+                  onTap: () {
+                    final ok = notifier.increment(item.productId);
+                    if (!ok) {
+                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Cannot add more: only ${item.maxStock} in stock'),
+                          duration: const Duration(seconds: 2),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(width: 12),
+            Text(
+              formatPrice(item.lineTotal),
+              style: GoogleFonts.inter(
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+                fontFeatures: [const FontFeature.tabularFigures()],
+                color: AppColors.ink,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StepBtn extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool enabled;
+  const _StepBtn({required this.icon, required this.onTap, this.enabled = true});
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: enabled ? onTap : null,
+    child: Opacity(
+      opacity: enabled ? 1.0 : 0.35,
+      child: Container(
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppColors.borderHairline),
+        ),
+        child: Icon(icon, color: AppColors.ink, size: 15),
+      ),
+    ),
+  );
+}
+
+// ── Order totals ──────────────────────────────────────────────────────────────
+class _OrderTotals extends StatelessWidget {
+  final double subtotal, tax, total, taxRate;
+  final bool isTaxEnabled;
+  const _OrderTotals({
+    required this.subtotal,
+    required this.tax,
+    required this.total,
+    required this.taxRate,
+    this.isTaxEnabled = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final rateLabel = taxRate % 1 == 0 ? taxRate.toInt().toString() : taxRate.toStringAsFixed(1);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.borderHairline),
+        boxShadow: const [
+          BoxShadow(color: AppColors.cardShadow, blurRadius: 6, offset: Offset(0, 1)),
+        ],
+      ),
+      child: Column(
+        children: [
+          _rowItem('Subtotal', formatPrice(subtotal), bold: false),
+          if (isTaxEnabled && tax > 0) ...[
+            const SizedBox(height: 8),
+            _rowItem('VAT ($rateLabel%)', formatPrice(tax), bold: false),
+          ],
+          const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, color: AppColors.borderHairlineSubtle)),
+          _rowItem('Total', formatPrice(total), bold: true, color: AppColors.primary),
+        ],
+      ),
+    );
+  }
+
+  Widget _rowItem(String label, String value, {bool bold = false, Color? color}) => Row(
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: [
+      Text(
+        label,
+        style: GoogleFonts.inter(
+          fontSize: bold ? 15 : 13,
+          fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+          color: bold ? AppColors.ink : AppColors.inkSecondary,
+        ),
+      ),
+      Text(
+        value,
+        style: GoogleFonts.inter(
+          fontSize: bold ? 18 : 14,
+          fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
+          fontFeatures: [const FontFeature.tabularFigures()],
+          color: color ?? AppColors.ink,
+        ),
+      ),
+    ],
+  );
+}
+
+// ── Payment method selector ───────────────────────────────────────────────────
+class _PaymentSelector extends StatelessWidget {
+  final PaymentMethod selected;
+  final List<PaymentMethod> availableMethods;
+  final ValueChanged<PaymentMethod> onChanged;
+  const _PaymentSelector({
+    required this.selected,
+    required this.availableMethods,
+    required this.onChanged,
+  });
+
+  IconData _iconForMethod(PaymentMethod method) => switch (method) {
+    PaymentMethod.cash  => Icons.payments_outlined,
+    PaymentMethod.mpesa => Icons.phone_android_rounded,
+    PaymentMethod.card  => Icons.credit_card_rounded,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final methods = availableMethods.isNotEmpty ? availableMethods : PaymentMethod.values;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Payment Method',
+          style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 14, letterSpacing: -0.2, color: AppColors.ink),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: methods.map((m) {
+            final isSel = m == selected;
+            return Expanded(
+              child: GestureDetector(
+                onTap: () => onChanged(m),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  margin: EdgeInsets.only(right: m != methods.last ? 8 : 0),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                    color: isSel ? AppColors.blushCard : Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isSel ? AppColors.primary : AppColors.borderHairline,
+                      width: isSel ? 1.5 : 1,
+                    ),
+                    boxShadow: const [
+                      BoxShadow(color: AppColors.cardShadow, blurRadius: 4, offset: Offset(0, 1)),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        _iconForMethod(m),
+                        size: 22,
+                        color: isSel ? AppColors.primary : AppColors.inkSecondary,
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        m.label,
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                          color: isSel ? AppColors.primary : AppColors.inkSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+}
+
+// ── Success overlay ───────────────────────────────────────────────────────────
+class _SuccessOverlay extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 80,
+              height: 80,
+              decoration: const BoxDecoration(
+                color: AppColors.success,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.check_rounded, color: Colors.white, size: 48),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'Sale Complete',
+              style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: AppColors.ink),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Order recorded and ready for sync',
+              style: GoogleFonts.inter(fontSize: 14, color: AppColors.inkSecondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
