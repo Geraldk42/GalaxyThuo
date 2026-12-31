@@ -343,7 +343,7 @@ class OrderDetailSheet extends ConsumerWidget {
                     },
                     icon: const Icon(Icons.receipt_long_rounded, size: 20),
                     label: Text(
-                      isPending ? 'Print Tab Bill 🧾' : 'View Official Receipt 🧾',
+                      isPending ? 'Print Tab Bill' : 'View Official Receipt',
                       style: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 15),
                     ),
                     style: ElevatedButton.styleFrom(

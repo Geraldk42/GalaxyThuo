@@ -24,7 +24,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 2, vsync: this);
   }
 
   @override
@@ -36,13 +36,10 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
   @override
   Widget build(BuildContext context) {
     final activeFilter = ref.watch(orderPaymentFilterProvider);
-    final openTabsAsync = ref.watch(openTabsProvider);
     final todayOrdersAsync = ref.watch(filteredTodayOrdersProvider);
     final allOrdersAsync = ref.watch(filteredAllOrdersProvider);
 
     // Calculate today's summary stats (paid orders only)
-    final rawOpenTabs = openTabsAsync.value ?? [];
-    final openTabsCount = rawOpenTabs.length;
     final rawTodayPaid = (ref.watch(todayOrdersProvider).value ?? [])
         .where((o) => o.status != 'voided' && o.status != 'pending')
         .toList();
@@ -95,11 +92,10 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
           controller: _tabController,
           labelColor: AppColors.primary,
           unselectedLabelColor: AppColors.textLight,
-          labelStyle: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 13),
+          labelStyle: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 14),
           indicatorColor: AppColors.primary,
           indicatorWeight: 3,
           tabs: [
-            Tab(text: 'Open Tabs ($openTabsCount)'),
             Tab(text: 'Today ($todayCount)'),
             const Tab(text: 'All Time'),
           ],
@@ -164,14 +160,6 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
             child: TabBarView(
               controller: _tabController,
               children: [
-                _buildOrdersList(
-                  asyncOrders: openTabsAsync,
-                  emptyTitle: 'No open tabs',
-                  emptySubtitle: 'Tap "Open Tab (Save Bill)" at checkout to hold a customer or table bill.',
-                  onRefresh: () async {
-                    ref.invalidate(openTabsProvider);
-                  },
-                ),
                 _buildOrdersList(
                   asyncOrders: todayOrdersAsync,
                   emptyTitle: 'No orders yet today',
@@ -297,7 +285,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                         if (showPreviousDaysButton) ...[
                           const SizedBox(height: 10),
                           TextButton.icon(
-                            onPressed: () => _tabController.animateTo(2),
+                            onPressed: () => _tabController.animateTo(1),
                             icon: const Icon(Icons.history_rounded, size: 16),
                             label: Text(
                               'View Previous Days',
@@ -326,7 +314,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Center(
                     child: TextButton.icon(
-                      onPressed: () => _tabController.animateTo(2),
+                      onPressed: () => _tabController.animateTo(1),
                       icon: const Icon(Icons.history_rounded, size: 16),
                       label: Text(
                         'View Previous Days',

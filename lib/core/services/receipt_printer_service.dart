@@ -83,8 +83,10 @@ class ReceiptPrinterService {
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
                   pw.Text('Date: $formattedDate', style: const pw.TextStyle(fontSize: 8)),
-                  if (order.cashierName != null)
-                    pw.Text('Cashier: ${order.cashierName}', style: const pw.TextStyle(fontSize: 8)),
+                  pw.Text(
+                    'Served by: ${(order.cashierName != null && order.cashierName!.trim().isNotEmpty) ? order.cashierName : 'Store Owner'}',
+                    style: const pw.TextStyle(fontSize: 8),
+                  ),
                 ],
               ),
               if (order.customerName != null && (order.customerName ?? '').isNotEmpty) ...[
@@ -161,7 +163,7 @@ class ReceiptPrinterService {
               // Footer
               pw.SizedBox(height: 4),
               pw.Text(
-                'Thank you for dining with us! 🥂',
+                'Thank you for dining with us!',
                 style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
                 textAlign: pw.TextAlign.center,
               ),
@@ -211,15 +213,18 @@ class ReceiptPrinterService {
 
     final isPending = order.status == 'pending';
     final isVoided = order.status == 'voided';
+    final servedBy = (order.cashierName != null && order.cashierName!.trim().isNotEmpty)
+        ? order.cashierName!
+        : 'Store Owner';
     final sb = StringBuffer();
-    sb.writeln('🥂 *${AppBrand.defaultShopNameUpper}*');
+    sb.writeln('*${AppBrand.defaultShopNameUpper}*');
     sb.writeln(isPending ? 'Bill (Open Tab): *${order.orderNumber}*' : 'Receipt: *${order.orderNumber}*');
     sb.writeln('Date: $formattedDate');
-    if (order.cashierName != null) sb.writeln('Cashier: ${order.cashierName}');
+    sb.writeln('Served by: $servedBy');
     if (order.customerName != null) sb.writeln('Customer: ${order.customerName}');
     sb.writeln('--------------------------------');
     for (final item in items) {
-      sb.writeln('${item.quantity}x ${item.productName} — KES ${item.lineTotal.toStringAsFixed(2)}');
+      sb.writeln('${item.quantity}x ${item.productName} - KES ${item.lineTotal.toStringAsFixed(2)}');
     }
     sb.writeln('--------------------------------');
     sb.writeln('Subtotal: KES ${order.subtotal.toStringAsFixed(2)}');
@@ -236,7 +241,7 @@ class ReceiptPrinterService {
           ? 'Status: OPEN TAB (UNPAID)'
           : (isVoided ? 'Status: VOIDED' : 'Payment: ${order.paymentMethod.toUpperCase()} (PAID)'),
     );
-    sb.writeln('\nThank you for choosing ${AppBrand.defaultShopName}! 🍽️✨');
+    sb.writeln('\nThank you for choosing ${AppBrand.defaultShopName}!');
 
     final pdfBytes = await generateReceiptPdf(order: order, items: items);
     final xFile = XFile.fromData(

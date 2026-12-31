@@ -21,6 +21,9 @@ class OrderReceiptDialog extends StatelessWidget {
     final date = DateTime.tryParse(order.createdAt) ?? DateTime.now();
     final formattedDate = DateFormat('dd MMM yyyy, hh:mm a').format(date);
     final customerName = order.customerName;
+    final servedBy = (order.cashierName != null && order.cashierName!.trim().isNotEmpty)
+        ? order.cashierName!
+        : 'Store Owner';
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -28,7 +31,7 @@ class OrderReceiptDialog extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(maxWidth: 380),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
@@ -41,17 +44,26 @@ class OrderReceiptDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Top jagged / header decoration
+            // Top header
             Container(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFF0F5),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              decoration: BoxDecoration(
+                color: context.accentTintBg,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
               ),
               child: Column(
                 children: [
-                  const Text('🍰', style: TextStyle(fontSize: 36)),
-                  const SizedBox(height: 6),
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: context.cardBg,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: context.borderColor),
+                    ),
+                    child: const Icon(Icons.receipt_long_rounded, size: 24, color: AppColors.primary),
+                  ),
+                  const SizedBox(height: 8),
                   Text(
                     'GALAXYTHUO BAR & GRILL',
                     style: GoogleFonts.poppins(
@@ -65,14 +77,14 @@ class OrderReceiptDialog extends StatelessWidget {
                     'Food, Cold Drinks & Lounge',
                     style: GoogleFonts.inter(
                       fontSize: 12,
-                      color: AppColors.textMedium,
+                      color: context.inkSecondaryColor,
                     ),
                   ),
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.cardBg,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: AppColors.primaryLight.withValues(alpha: 0.5)),
                     ),
@@ -83,7 +95,7 @@ class OrderReceiptDialog extends StatelessWidget {
                       style: GoogleFonts.inter(
                         fontWeight: FontWeight.w700,
                         fontSize: 12,
-                        color: AppColors.textDark,
+                        color: context.inkColor,
                       ),
                     ),
                   ),
@@ -102,8 +114,16 @@ class OrderReceiptDialog extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Date:', style: GoogleFonts.inter(fontSize: 12, color: AppColors.textLight)),
-                        Text(formattedDate, style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textDark)),
+                        Text('Date:', style: GoogleFonts.inter(fontSize: 12, color: context.inkMutedColor)),
+                        Text(formattedDate, style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: context.inkColor)),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Served by:', style: GoogleFonts.inter(fontSize: 12, color: context.inkMutedColor)),
+                        Text(servedBy, style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: context.inkColor)),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -112,7 +132,7 @@ class OrderReceiptDialog extends StatelessWidget {
                       children: [
                         Text(
                           order.status == 'pending' ? 'Status:' : 'Payment:',
-                          style: GoogleFonts.inter(fontSize: 12, color: AppColors.textLight),
+                          style: GoogleFonts.inter(fontSize: 12, color: context.inkMutedColor),
                         ),
                         Text(
                           order.status == 'pending'
@@ -127,8 +147,8 @@ class OrderReceiptDialog extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Customer:', style: GoogleFonts.inter(fontSize: 12, color: AppColors.textLight)),
-                          Text(customerName, style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textDark)),
+                          Text('Customer:', style: GoogleFonts.inter(fontSize: 12, color: context.inkMutedColor)),
+                          Text(customerName, style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: context.inkColor)),
                         ],
                       ),
                     ],
@@ -222,11 +242,11 @@ class OrderReceiptDialog extends StatelessWidget {
                     const SizedBox(height: 16),
                     Center(
                       child: Text(
-                        'Thank you for dining with us! 🥂',
+                        'Thank you for dining with us!',
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           fontStyle: FontStyle.italic,
-                          color: AppColors.textMedium,
+                          color: context.inkSecondaryColor,
                         ),
                       ),
                     ),
@@ -239,7 +259,7 @@ class OrderReceiptDialog extends StatelessWidget {
             Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               decoration: BoxDecoration(
-                color: Colors.grey.shade50,
+                color: context.elevatedBg,
                 borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
               ),
               child: Row(

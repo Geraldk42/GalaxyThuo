@@ -11,6 +11,7 @@ import 'core/widgets/offline_banner.dart';
 import 'features/sell/presentation/sell_screen.dart';
 import 'features/checkout/presentation/checkout_screen.dart';
 import 'features/orders/presentation/orders_screen.dart';
+import 'features/orders/presentation/tabs_screen.dart';
 import 'features/reports/presentation/reports_screen.dart';
 import 'features/settings/data/providers/theme_provider.dart';
 import 'features/settings/presentation/settings_screen.dart';
@@ -51,6 +52,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(routes: [
             GoRoute(path: '/', builder: (_, _) => const SellScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/tabs', builder: (_, _) => const TabsScreen()),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(path: '/orders', builder: (_, _) => const OrdersScreen()),
@@ -122,13 +126,14 @@ class _MainScaffoldState extends ConsumerState<_MainScaffold> {
 
     // If active operator switches to cashier while viewing Reports/Settings, snap back to Sell
     ref.listen<bool>(isOwnerProvider, (prev, current) {
-      if (!current && widget.shell.currentIndex >= 2) {
+      if (!current && widget.shell.currentIndex >= 3) {
         widget.shell.goBranch(0);
       }
     });
 
     final destinations = [
       _dest(Icons.storefront_outlined, Icons.storefront_rounded, 'Sell'),
+      _dest(Icons.table_restaurant_outlined, Icons.table_restaurant_rounded, 'Tabs'),
       _dest(Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Orders'),
       if (isOwner) ...[
         _dest(Icons.bar_chart_outlined, Icons.bar_chart_rounded, 'Reports'),
@@ -138,7 +143,7 @@ class _MainScaffoldState extends ConsumerState<_MainScaffold> {
 
     final effectiveIndex = isOwner
         ? widget.shell.currentIndex
-        : (widget.shell.currentIndex > 1 ? 0 : widget.shell.currentIndex);
+        : (widget.shell.currentIndex > 2 ? 0 : widget.shell.currentIndex);
 
     final isOffline = ref.watch(isOfflineProvider);
 
