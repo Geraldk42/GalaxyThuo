@@ -1,4 +1,28 @@
-# Mautamu POS — Changelog & Release Notes
+# GalaxyThuo POS — Changelog & Release Notes
+
+## [v1.0.3] - M-Pesa Daraja STK Push & Subtle Dark Mode
+- 💳 **M-Pesa Daraja STK Push**: Added `MpesaService` and 3 Supabase Edge Functions (`mpesa-stk-push`, `mpesa-stk-query`, `mpesa-callback`) supporting both Paybill (`CustomerPayBillOnline`) and Till (`CustomerBuyGoodsOnline`) with live status polling and manual M-Pesa fallback.
+- 🌙 **Subtle Dark Mode Polish**: Refined the dark palette to soft zinc-charcoal (`#18181B` canvas, `#222226` cards, `#2A2A2F` inputs, `#E4E4E7` ink) and unified theme-aware styling across all screens, dialogs, and text inputs.
+- 👁️ **Cloud Auth UX**: Added a show/hide password toggle and theme-aware input styling in the Link Cloud Account modal.
+
+## [v1.0.2] - Excel-Style Catalog View, Tap-to-Add & Inventory Seed
+- 📋 **Grid / List View Toggle**: Added a persistent Grid / Excel-style List (`ProductListTable`) toggle on the Sell screen.
+- 👆 **Tap-Anywhere Add to Cart**: Tapping anywhere on a product card or table row immediately adds the item to the cart with haptic feedback and live `Nx` badges.
+- 🗄️ **Inventory Seed Script**: Added `docs/seed_inventory.sql` seeding all 72 items from `Thuo Galaxy Ltd - Price List _ Inventory.xlsx`.
+- 🐧 **Linux Build Fix**: Added `-Wno-deprecated-literal-operator` in `linux/CMakeLists.txt` for newer Clang toolchains.
+
+## [v1.0.1] - Offline Login Resilience & Supabase-Only OTA
+- 🛡️ **Offline Auth Error Handling**: Added offline pre-flight checks and `NetworkExceptionClassifier` handling in `SupabaseAuthDialog` so network drops show calm messages instead of raw backend exceptions.
+- 🚀 **Lean OTA Pipeline**: Removed GitHub Artifact upload steps from `.github/workflows/build-and-release.yml` so releases publish directly to Supabase Storage (`releases/galaxythuo-pos.apk`) and `app_versions`.
+
+## [v1.0.0] - GalaxyThuo Bar & Restaurant Adaptation
+- 🥂 **Brand & Schema Adaptation**: Rebranded from Mautamu POS to **GalaxyThuo POS** (`com.galaxythuo.pos`, `galaxythuo.sqlite`), with centralized bar & restaurant categories (`food`, `beer`, `spirits`, `wine`, `cocktails`, `soft_drink`) in `AppCategories` and `AppBrand`.
+- 🎨 **Warm Amber & Charcoal Theme**: Replaced Sweet Pink with Warm Amber (`#D97706`) and added full Light / Dark / System theme switching in Settings.
+- 🖼️ **Custom Visual Assets**: Generated and installed GalaxyThuo app icons and portrait/landscape splash screens.
+
+---
+
+### Legacy Mautamu POS History (Pre-Fork)
 
 ## [v1.1.1] - Feature & Stability Release
 - 📊 **Profit & Margins Calculator**: Added dynamic profit and expense tracking for Day, Week, and Month reporting windows, with itemized and lump-sum expense entry, real-time Net Profit / Margin %, and date-stamped CSV & PDF exports.

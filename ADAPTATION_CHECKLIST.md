@@ -7,10 +7,11 @@ Adaptation of Mautamu POS (offline-first Flutter + Drift SQLite + Supabase) for 
 ## 1. Environment & Backend Isolation
 - [x] Create `.env.json` with new Supabase project credentials (`https://nltcamurpyqbapiyfgsg.supabase.co`) — *gitignored*
 - [x] Update `docs/schema.sql` `public.products` `CHECK` constraint from `('candy', 'ice_cream', 'cake', 'soft_drink')` to `('food', 'beer', 'spirits', 'wine', 'cocktails', 'soft_drink')`
-- [ ] **USER ACTION:** Run `docs/schema.sql` (tables, triggers, RLS policies) in the new Supabase SQL Editor
-- [ ] **USER ACTION:** Create public Supabase Storage bucket named `releases` for OTA APK updates
+- [x] **USER ACTION:** Run `docs/schema.sql` (tables, triggers, RLS policies) in the new Supabase SQL Editor
+- [x] **USER ACTION:** Create public Supabase Storage bucket named `releases` for OTA APK updates
 - [x] Rename local SQLite file in `lib/core/database/app_database.dart` from `mautamu.sqlite` to `galaxythuo.sqlite`
-- [ ] **USER ACTION:** Configure GitHub Repository Secrets for `.github/workflows/build-and-release.yml`:
+- [x] Create idempotent 72-item SQL seed script (`docs/seed_inventory.sql`) from `Thuo Galaxy Ltd - Price List _ Inventory.xlsx`
+- [x] Configure GitHub Repository Secrets for `.github/workflows/build-and-release.yml`:
   - `SUPABASE_URL`
   - `SUPABASE_ANON_KEY`
   - `SUPABASE_SERVICE_ROLE_KEY`
@@ -35,11 +36,14 @@ Adaptation of Mautamu POS (offline-first Flutter + Drift SQLite + Supabase) for 
 ---
 
 ## 3. Theme & Vibe (Light + Dark Mode)
-- [x] Update `lib/core/theme/app_colors.dart` from Sweet Pink to Warm Amber & Charcoal palette (with dark-mode tokens)
+- [x] Update `lib/core/theme/app_colors.dart` from Sweet Pink to Warm Amber & Charcoal palette (with subtle zinc-charcoal dark-mode tokens & `AppThemeColors` helpers)
 - [x] Add `AppTheme.dark` alongside `AppTheme.light` in `lib/core/theme/app_theme.dart`
 - [x] Create `lib/features/settings/data/providers/theme_provider.dart` and wire `themeMode` in `lib/app.dart`
 - [x] Add Appearance (Auto / Light / Dark) selector in `lib/features/settings/presentation/settings_screen.dart`
 - [x] Update category card colors & emojis for `[food, beer, spirits, wine, cocktails, soft_drink]`
+- [x] Add Grid / Excel-style List View toggle (`ProductListTable`) and tap-anywhere add-to-cart on Sell screen
+- [x] Add M-Pesa Daraja STK Push (`MpesaService` + Supabase Edge Functions `mpesa-stk-push`, `mpesa-stk-query`, `mpesa-callback`)
+- [ ] **USER ACTION:** Deploy M-Pesa Edge Functions and set production Daraja `MPESA_*` secrets in Supabase
 
 ---
 
