@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/sell/data/providers/database_provider.dart';
+import '../security/auth_state_provider.dart';
 import 'sync_engine.dart';
 
 enum SyncStatus { synced, syncing, offline, error }
@@ -44,7 +45,7 @@ final syncEngineProvider = Provider<SyncEngine>((ref) {
 
 final syncProvider = StateNotifierProvider<SyncNotifier, SyncState>((ref) {
   final engine = ref.watch(syncEngineProvider);
-  return SyncNotifier(engine);
+  return SyncNotifier(engine, ref);
 });
 
 final isOfflineProvider = Provider<bool>((ref) {
@@ -54,9 +55,10 @@ final isOfflineProvider = Provider<bool>((ref) {
 
 class SyncNotifier extends StateNotifier<SyncState> {
   final SyncEngine _engine;
-    StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
+  final Ref _ref;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
 
-  SyncNotifier(this._engine)
+  SyncNotifier(this._engine, this._ref)
       : super(const SyncState(status: SyncStatus.synced)) {
     _initConnectivityListener();
   }
@@ -117,6 +119,7 @@ class SyncNotifier extends StateNotifier<SyncState> {
     state = state.copyWith(status: SyncStatus.syncing);
 
     final result = await _engine.syncAll();
+    await _ref.read(staffDirectoryProvider.notifier).syncWithCloud();
     if (result.success) {
       state = state.copyWith(
         status: SyncStatus.synced,

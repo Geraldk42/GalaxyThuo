@@ -477,8 +477,8 @@ class SyncEngine {
     final remoteList = response as List<dynamic>;
     if (remoteList.isEmpty) return 0;
 
-    // Load existing local orders to protect pending unsynced local orders
-    final localOrders = await db.orderDao.watchAll().first;
+    // Load existing local orders (including pending open tabs) to protect unsynced local changes
+    final localOrders = await db.orderDao.getAllOrdersIncludingPending();
     final localMap = {for (final o in localOrders) o.id: o};
 
     final orderCompanions = <OrdersCompanion>[];

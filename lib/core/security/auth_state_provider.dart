@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -88,6 +90,7 @@ class StaffDirectoryNotifier extends StateNotifier<List<StaffMember>> {
 
     state = [...state, newMember];
     await _saveStaff(state);
+    unawaited(_pushStaffMember(newMember));
   }
 
   Future<bool> updateStaffPin({
@@ -108,6 +111,7 @@ class StaffDirectoryNotifier extends StateNotifier<List<StaffMember>> {
         if (i == idx) updated else state[i],
     ];
     await _saveStaff(state);
+    unawaited(_pushStaffMember(updated));
     return true;
   }
 
@@ -121,6 +125,96 @@ class StaffDirectoryNotifier extends StateNotifier<List<StaffMember>> {
         if (i == idx) updated else state[i],
     ];
     await _saveStaff(state);
+    unawaited(_pushStaffMember(updated));
+  }
+
+  SupabaseClient? _tryGetClient() {
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _pushStaffMember(StaffMember member) async {
+    final client = _tryGetClient();
+    final userId = client?.auth.currentUser?.id;
+    if (client == null || userId == null) return;
+
+    try {
+      await client.from('staff_members').upsert({
+        'id': member.id,
+        'user_id': userId,
+        'name': member.name,
+        'role': member.role.name,
+        'pin_hash': member.pinHash,
+        'pin_salt': member.pinSalt,
+        'is_active': member.isActive,
+        'created_at': member.createdAt.toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      }, onConflict: 'user_id,id').timeout(const Duration(seconds: 10));
+    } catch (e) {
+      debugPrint('StaffDirectoryNotifier: push skipped ($e)');
+    }
+  }
+
+  /// Pull cashiers/owners for the signed-in Store Owner and push any local-only staff.
+  Future<void> syncWithCloud() async {
+    final client = _tryGetClient();
+    final userId = client?.auth.currentUser?.id;
+    if (client == null || userId == null) return;
+
+    try {
+      final rows = await client
+          .from('staff_members')
+          .select()
+          .eq('user_id', userId)
+          .timeout(const Duration(seconds: 12));
+
+      final remoteList = (rows as List<dynamic>).map((raw) {
+        final m = raw as Map<String, dynamic>;
+        return StaffMember(
+          id: m['id'] as String,
+          name: m['name'] as String,
+          role: StaffRole.values.byName(m['role'] as String? ?? 'cashier'),
+          pinHash: m['pin_hash'] as String,
+          pinSalt: m['pin_salt'] as String,
+          isActive: m['is_active'] as bool? ?? true,
+          createdAt: DateTime.tryParse(m['created_at'] as String? ?? '') ?? DateTime.now(),
+        );
+      }).toList();
+
+      final remoteIds = {for (final r in remoteList) r.id};
+      final localOnly = state.where((s) => !remoteIds.contains(s.id)).toList();
+
+      // Push any locally created staff that aren't in Supabase yet
+      for (final local in localOnly) {
+        await _pushStaffMember(local);
+      }
+
+      if (remoteList.isNotEmpty) {
+        final mergedMap = <String, StaffMember>{
+          for (final l in state) l.id: l,
+        };
+        for (final r in remoteList) {
+          final existing = mergedMap[r.id];
+          // If local default owner/cashier already changed from factory PIN while remote is still factory, keep local
+          if (existing != null && !existing.isDefaultPin && r.isDefaultPin) {
+            await _pushStaffMember(existing);
+          } else {
+            mergedMap[r.id] = r;
+          }
+        }
+        final merged = mergedMap.values.toList()
+          ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+        if (mounted) {
+          state = merged;
+          await _saveStaff(merged);
+        }
+      }
+    } catch (e) {
+      debugPrint('StaffDirectoryNotifier: syncWithCloud skipped ($e)');
+    }
   }
 }
 

@@ -35,6 +35,9 @@ class OrderDao extends DatabaseAccessor<AppDatabase> with _$OrderDaoMixin {
             ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
           .watch();
 
+  /// Fetch all orders regardless of status (used by SyncEngine to protect unsynced local tabs & orders).
+  Future<List<Order>> getAllOrdersIncludingPending() => select(orders).get();
+
   /// Get line items for a specific order.
   Future<List<OrderItem>> getItemsFor(String orderId) =>
       (select(orderItems)..where((t) => t.orderId.equals(orderId))).get();

@@ -22,9 +22,10 @@ class ReleaseNotesService {
 
   static const List<ReleaseNoteEntry> releases = [
     ReleaseNoteEntry(
-      version: '1.0.7',
+      version: '1.0.8',
       date: 'December 2026',
       highlights: [
+        '👥 Cross-Device Staff Sync: Cashiers & Store Owners created on one device now sync securely across all devices under the same Store Owner account',
         '🧾 Dedicated Open Tabs Screen: New Tabs menu to open, add items to, print unpaid customer bills, and settle table/guest tabs',
         '🔒 Owner-PIN Order Voiding: Void orders with Store Owner PIN verification and automatic stock restoration',
         '👤 Cashier Order Scoping: Cashiers see only their own tabs and orders; Store Owners see all staff sales and shift summaries',

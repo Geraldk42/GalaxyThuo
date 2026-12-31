@@ -137,6 +137,22 @@ CREATE TABLE IF NOT EXISTS public.app_settings (
     updated_at TIMESTAMPTZ DEFAULT now()
 );
 
+-- Staff Members Table (Store Owners & Cashiers scoped by store user_id)
+CREATE TABLE IF NOT EXISTS public.staff_members (
+    id TEXT NOT NULL,
+    user_id UUID NOT NULL REFERENCES auth.users(id) DEFAULT auth.uid(),
+    name TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('owner', 'cashier')),
+    pin_hash TEXT NOT NULL,
+    pin_salt TEXT NOT NULL,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    PRIMARY KEY (user_id, id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_staff_members_user_id ON public.staff_members(user_id);
+
 -- App Crashes & Error Telemetry Table (POS Crash, Error & Device Warning Tiers)
 CREATE TABLE IF NOT EXISTS public.app_crashes (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -191,6 +207,11 @@ CREATE TRIGGER update_orders_updated_at
     BEFORE UPDATE ON public.orders
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_staff_members_updated_at ON public.staff_members;
+CREATE TRIGGER update_staff_members_updated_at
+    BEFORE UPDATE ON public.staff_members
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
 -- Row Level Security (RLS)
 ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
@@ -198,6 +219,7 @@ ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.app_versions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.app_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.app_crashes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.staff_members ENABLE ROW LEVEL SECURITY;
 
 -- Allow authenticated and anon access for store operations
 DROP POLICY IF EXISTS "Allow all access to products" ON public.products;
@@ -220,4 +242,7 @@ CREATE POLICY "Allow anon insert to app_crashes" ON public.app_crashes FOR INSER
 
 DROP POLICY IF EXISTS "Allow authenticated read app_crashes" ON public.app_crashes;
 CREATE POLICY "Allow authenticated read app_crashes" ON public.app_crashes FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Allow all access to staff_members" ON public.staff_members;
+CREATE POLICY "Allow all access to staff_members" ON public.staff_members FOR ALL USING (true) WITH CHECK (true);
 
