@@ -17,12 +17,19 @@ class OrderCard extends StatelessWidget {
     final formattedTime = DateFormat('hh:mm a').format(date);
     final formattedDate = DateFormat('dd MMM').format(date);
 
-    final (badgeBg, badgeText, badgeEmoji) = switch (order.paymentMethod.toLowerCase()) {
-      'cash' => (const Color(0xFFE8F5E9), const Color(0xFF2E7D32), '💵 Cash'),
-      'mpesa' => (const Color(0xFFE3F2FD), const Color(0xFF1565C0), '📱 M-Pesa'),
-      'card' => (const Color(0xFFF3E5F5), const Color(0xFF7B1FA2), '💳 Card'),
-      _ => (Colors.grey.shade100, Colors.grey.shade800, order.paymentMethod),
-    };
+    final isPending = order.status == 'pending';
+    final isVoided = order.status == 'voided';
+
+    final (badgeBg, badgeText, badgeEmoji) = isPending
+        ? (const Color(0xFFFEF3C7), const Color(0xFFB45309), '⏳ Open Tab')
+        : isVoided
+            ? (const Color(0xFFFEE2E2), const Color(0xFFB91C1C), '🚫 Voided')
+            : switch (order.paymentMethod.toLowerCase()) {
+                'cash' => (const Color(0xFFE8F5E9), const Color(0xFF2E7D32), '💵 Cash'),
+                'mpesa' => (const Color(0xFFE3F2FD), const Color(0xFF1565C0), '📱 M-Pesa'),
+                'card' => (const Color(0xFFF3E5F5), const Color(0xFF7B1FA2), '💳 Card'),
+                _ => (Colors.grey.shade100, Colors.grey.shade800, order.paymentMethod),
+              };
 
     final customer = order.customerName;
     final cashier = order.cashierName;
@@ -73,7 +80,10 @@ class OrderCard extends StatelessWidget {
                               color: AppColors.primaryLight.withValues(alpha: 0.2),
                               shape: BoxShape.circle,
                             ),
-                            child: const Text('🛍️', style: TextStyle(fontSize: 14)),
+                            child: Text(
+                              isPending ? '🧾' : (isVoided ? '🚫' : '🛍️'),
+                              style: const TextStyle(fontSize: 14),
+                            ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -188,15 +198,18 @@ class OrderCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Total Paid',
-                          style: GoogleFonts.inter(fontSize: 11, color: AppColors.textLight),
+                          isPending
+                              ? 'Balance Due'
+                              : (isVoided ? 'Voided Total' : 'Total Paid'),
+                          style: GoogleFonts.inter(fontSize: 11, color: context.inkMutedColor),
                         ),
                         Text(
                           formatPrice(order.total),
                           style: GoogleFonts.poppins(
                             fontWeight: FontWeight.w800,
                             fontSize: 16,
-                            color: AppColors.primary,
+                            color: isVoided ? AppColors.error : AppColors.primary,
+                            decoration: isVoided ? TextDecoration.lineThrough : null,
                           ),
                         ),
                       ],

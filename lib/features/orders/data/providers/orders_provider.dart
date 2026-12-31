@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/security/auth_state_provider.dart';
 import '../../../sell/data/providers/database_provider.dart';
 
 enum OrderPaymentFilter { all, cash, mpesa, card }
@@ -18,16 +19,37 @@ final orderPaymentFilterProvider = StateProvider<OrderPaymentFilter>((ref) {
   return OrderPaymentFilter.all;
 });
 
-/// Reactive stream of today's orders
+/// Reactive stream of today's orders (scoped to current cashier if not owner)
 final todayOrdersProvider = StreamProvider<List<Order>>((ref) {
   final db = ref.watch(databaseProvider);
-  return db.orderDao.watchToday();
+  final staff = ref.watch(currentStaffProvider);
+  final stream = db.orderDao.watchToday();
+  if (staff.isOwner) return stream;
+  return stream.map(
+    (orders) => orders.where((o) => o.cashierId == staff.id).toList(),
+  );
 });
 
-/// Reactive stream of all orders
+/// Reactive stream of all orders (scoped to current cashier if not owner)
 final allOrdersProvider = StreamProvider<List<Order>>((ref) {
   final db = ref.watch(databaseProvider);
-  return db.orderDao.watchAll();
+  final staff = ref.watch(currentStaffProvider);
+  final stream = db.orderDao.watchAll();
+  if (staff.isOwner) return stream;
+  return stream.map(
+    (orders) => orders.where((o) => o.cashierId == staff.id).toList(),
+  );
+});
+
+/// Reactive stream of open tabs (`status == 'pending'`, scoped to current cashier if not owner)
+final openTabsProvider = StreamProvider<List<Order>>((ref) {
+  final db = ref.watch(databaseProvider);
+  final staff = ref.watch(currentStaffProvider);
+  final stream = db.orderDao.watchOpenTabs();
+  if (staff.isOwner) return stream;
+  return stream.map(
+    (orders) => orders.where((o) => o.cashierId == staff.id).toList(),
+  );
 });
 
 /// Reactive stream of items for a specific order

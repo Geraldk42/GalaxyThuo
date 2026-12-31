@@ -25,6 +25,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   bool _stkWaiting = false;
   bool _stkCancelled = false;
   bool _success    = false;
+  String _successTitle = 'Sale Complete';
+  String _successSubtitle = 'Order recorded and ready for sync';
 
   @override
   void dispose() {
@@ -108,6 +110,124 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
   }
 
+  Future<void> _openTab() async {
+    var name = _customerCtrl.text.trim();
+    if (name.isEmpty) {
+      final ctrl = TextEditingController();
+      final entered = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(
+            'Open Tab',
+            style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 18, color: ctx.inkColor),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Enter customer or table name so this tab is easy to trace:',
+                style: GoogleFonts.inter(fontSize: 13, color: ctx.inkSecondaryColor),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ctrl,
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                maxLength: 50,
+                style: GoogleFonts.inter(color: ctx.inkColor, fontSize: 14),
+                decoration: InputDecoration(
+                  hintText: 'e.g. Table 4 or John',
+                  counterText: '',
+                  filled: true,
+                  fillColor: ctx.elevatedBg,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text('Cancel', style: GoogleFonts.inter(color: ctx.inkSecondaryColor)),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final v = ctrl.text.trim();
+                if (v.isNotEmpty) Navigator.of(ctx).pop(v);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Save Tab'),
+            ),
+          ],
+        ),
+      );
+      if (entered == null || entered.trim().isEmpty) return;
+      name = entered.trim();
+      _customerCtrl.text = name;
+    }
+
+    setState(() => _processing = true);
+    try {
+      await ref.read(cartProvider.notifier).openTab(customerName: name);
+      HapticFeedback.mediumImpact();
+      setState(() {
+        _processing = false;
+        _successTitle = 'Tab Opened';
+        _successSubtitle = 'Saved under "$name" in Open Tabs';
+        _success = true;
+      });
+      await Future.delayed(const Duration(seconds: 2));
+      if (mounted) context.pop();
+    } catch (e) {
+      setState(() => _processing = false);
+      if (mounted) {
+        final errorText = e is StateError ? e.message : 'Could not open tab. Please try again.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errorText, style: GoogleFonts.inter()),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _addToExistingTab() async {
+    final tab = ref.read(activeTabProvider);
+    if (tab == null) return;
+
+    setState(() => _processing = true);
+    try {
+      await ref.read(cartProvider.notifier).addToActiveTab(tab);
+      HapticFeedback.mediumImpact();
+      setState(() {
+        _processing = false;
+        _successTitle = 'Items Added to Tab';
+        _successSubtitle = 'Updated ${tab.customerName ?? tab.orderNumber}';
+        _success = true;
+      });
+      await Future.delayed(const Duration(seconds: 2));
+      if (mounted) context.pop();
+    } catch (e) {
+      setState(() => _processing = false);
+      if (mounted) {
+        final errorText = e is StateError ? e.message : 'Failed to update tab.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errorText, style: GoogleFonts.inter()),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _completeSale() async {
     setState(() => _processing = true);
     try {
@@ -116,7 +236,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         customerName: _customerCtrl.text.trim().isEmpty ? null : _customerCtrl.text.trim(),
       );
       HapticFeedback.mediumImpact(); // Vibration on sale completion
-      setState(() { _processing = false; _success = true; });
+      setState(() {
+        _processing = false;
+        _successTitle = 'Sale Complete';
+        _successSubtitle = 'Order recorded and ready for sync';
+        _success = true;
+      });
       await Future.delayed(const Duration(seconds: 2));
       if (mounted) context.pop();
     } catch (e) {
@@ -137,12 +262,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     final cart                 = ref.watch(cartProvider);
+    final activeTab            = ref.watch(activeTabProvider);
     final isTaxEnabled         = ref.watch(taxEnabledProvider);
     final taxRate              = ref.watch(taxRateProvider);
     final activePaymentMethods = ref.watch(paymentMethodsProvider).activeMethods;
     final notifier             = ref.read(cartProvider.notifier);
 
-    if (_success) return _SuccessOverlay();
+    if (_success) return _SuccessOverlay(title: _successTitle, subtitle: _successSubtitle);
 
     return Scaffold(
       backgroundColor: context.scaffoldBg,
@@ -237,12 +363,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         isTaxEnabled: isTaxEnabled,
                       ),
                       const SizedBox(height: 16),
-                      _PaymentSelector(
-                        selected: _payment,
-                        availableMethods: activePaymentMethods,
-                        onChanged: (m) => setState(() => _payment = m),
-                      ),
-                      if (_payment == PaymentMethod.mpesa) ...[
+                      if (activeTab == null) ...[
+                        _PaymentSelector(
+                          selected: _payment,
+                          availableMethods: activePaymentMethods,
+                          onChanged: (m) => setState(() => _payment = m),
+                        ),
+                        if (_payment == PaymentMethod.mpesa) ...[
                         const SizedBox(height: 14),
                         Container(
                           padding: const EdgeInsets.all(14),
@@ -343,58 +470,107 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         ),
                       ],
                       const SizedBox(height: 16),
-                      TextField(
-                        controller: _customerCtrl,
-                        maxLength: 50,
-                        buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
-                        textAlignVertical: TextAlignVertical.center,
-                        style: GoogleFonts.inter(fontSize: 14, color: context.inkColor),
-                        decoration: InputDecoration(
-                          hintText: 'Customer name (optional)',
-                          hintStyle: GoogleFonts.inter(fontSize: 14, color: context.inkMutedColor),
-                          prefixIcon: Icon(Icons.person_outline_rounded, color: context.inkMutedColor, size: 20),
-                          filled: true,
-                          fillColor: context.cardBg,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: context.borderColor),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: context.borderColor),
+                      if (activeTab == null)
+                        TextField(
+                          controller: _customerCtrl,
+                          maxLength: 50,
+                          buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
+                          textAlignVertical: TextAlignVertical.center,
+                          style: GoogleFonts.inter(fontSize: 14, color: context.inkColor),
+                          decoration: InputDecoration(
+                            hintText: 'Customer / Table name (required for Open Tab)',
+                            hintStyle: GoogleFonts.inter(fontSize: 14, color: context.inkMutedColor),
+                            prefixIcon: Icon(Icons.person_outline_rounded, color: context.inkMutedColor, size: 20),
+                            filled: true,
+                            fillColor: context.cardBg,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: context.borderColor),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: context.borderColor),
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                       const SizedBox(height: 24),
                     ],
                   ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                  child: ElevatedButton(
-                    onPressed: _processing ? null : _completeSale,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(double.infinity, 54),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      elevation: 0,
-                    ),
-                    child: _processing
-                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.check_circle_outline_rounded, size: 20),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Complete Sale • ${formatPrice(notifier.total)}',
-                                style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700),
-                              ),
-                            ],
+                  child: activeTab != null
+                      ? ElevatedButton(
+                          onPressed: _processing ? null : _addToExistingTab,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(double.infinity, 54),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            elevation: 0,
                           ),
-                  ),
+                          child: _processing
+                              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              : Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(Icons.add_circle_outline_rounded, size: 20),
+                                    const SizedBox(width: 8),
+                                    Flexible(
+                                      child: Text(
+                                        'Add to ${activeTab.customerName ?? activeTab.orderNumber} • ${formatPrice(notifier.total)}',
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        )
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ElevatedButton(
+                              onPressed: _processing ? null : _completeSale,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size(double.infinity, 54),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                elevation: 0,
+                              ),
+                              child: _processing
+                                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                  : Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(Icons.check_circle_outline_rounded, size: 20),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          'Complete Sale • ${formatPrice(notifier.total)}',
+                                          style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700),
+                                        ),
+                                      ],
+                                    ),
+                            ),
+                            const SizedBox(height: 10),
+                            OutlinedButton.icon(
+                              onPressed: _processing || _stkWaiting ? null : _openTab,
+                              icon: const Icon(Icons.receipt_long_rounded, size: 18),
+                              label: Text(
+                                'Open Tab (Save Bill)',
+                                style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.primary,
+                                side: const BorderSide(color: AppColors.primary),
+                                minimumSize: const Size(double.infinity, 48),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              ),
+                            ),
+                          ],
+                        ),
                 ),
               ],
             ),
@@ -697,6 +873,13 @@ class _PaymentSelector extends StatelessWidget {
 
 // ── Success overlay ───────────────────────────────────────────────────────────
 class _SuccessOverlay extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  const _SuccessOverlay({
+    this.title = 'Sale Complete',
+    this.subtitle = 'Order recorded and ready for sync',
+  });
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -716,12 +899,12 @@ class _SuccessOverlay extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             Text(
-              'Sale Complete',
+              title,
               style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: context.inkColor),
             ),
             const SizedBox(height: 6),
             Text(
-              'Order recorded and ready for sync',
+              subtitle,
               style: GoogleFonts.inter(fontSize: 14, color: context.inkSecondaryColor),
             ),
           ],

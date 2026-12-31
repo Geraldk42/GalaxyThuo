@@ -20,6 +20,9 @@ final cartProvider = StateNotifierProvider<CartNotifier, List<CartItem>>(
   (ref) => CartNotifier(ref),
 );
 
+/// Holds the open tab currently being appended to (null for a normal new sale/tab)
+final activeTabProvider = StateProvider<Order?>((ref) => null);
+
 class CartNotifier extends StateNotifier<List<CartItem>> {
   final Ref _ref;
   CartNotifier(this._ref) : super([]);
@@ -85,15 +88,7 @@ class CartNotifier extends StateNotifier<List<CartItem>> {
   double get total      => double.parse((subtotal + tax).toStringAsFixed(2));
   int    get itemCount  => state.fold(0, (s, i) => s + i.quantity);
 
-  Future<void> completeSale({
-    required PaymentMethod payment,
-    String? customerName,
-  }) async {
-    if (state.isEmpty) return;
-    final db           = _ref.read(databaseProvider);
-    final currentStaff = _ref.read(currentStaffProvider);
-
-    // Live inventory pre-flight validation before committing order
+  Future<void> _validateStock(AppDatabase db) async {
     for (final item in state) {
       final product = await db.productDao.findById(item.productId);
       if (product == null || !product.isActive) {
@@ -105,6 +100,17 @@ class CartNotifier extends StateNotifier<List<CartItem>> {
         );
       }
     }
+  }
+
+  Future<void> completeSale({
+    required PaymentMethod payment,
+    String? customerName,
+  }) async {
+    if (state.isEmpty) return;
+    final db           = _ref.read(databaseProvider);
+    final currentStaff = _ref.read(currentStaffProvider);
+
+    await _validateStock(db);
 
     final orderId = generateId();
     final now     = DateTime.now().toIso8601String();
@@ -137,6 +143,80 @@ class CartNotifier extends StateNotifier<List<CartItem>> {
     clear();
 
     // Trigger non-blocking cloud backup sync
+    _ref.read(syncProvider.notifier).syncNow();
+  }
+
+  /// Open a new pending tab (`status = 'pending'`) requiring a customer/table name.
+  Future<void> openTab({required String customerName}) async {
+    if (state.isEmpty) return;
+    final trimmedName = customerName.trim();
+    if (trimmedName.isEmpty) {
+      throw StateError('Customer or table name is required to open a tab.');
+    }
+
+    final db           = _ref.read(databaseProvider);
+    final currentStaff = _ref.read(currentStaffProvider);
+
+    await _validateStock(db);
+
+    final orderId = generateId();
+    final now     = DateTime.now().toIso8601String();
+
+    final order = OrdersCompanion(
+      id:            Value(orderId),
+      orderNumber:   Value(generateOrderNumber()),
+      customerName:  Value(trimmedName),
+      subtotal:      Value(subtotal),
+      taxAmount:     Value(tax),
+      total:         Value(total),
+      paymentMethod: const Value('cash'), // Placeholder until settled
+      status:        const Value('pending'),
+      cashierId:     Value(currentStaff.id),
+      cashierName:   Value(currentStaff.name),
+      createdAt:     Value(now),
+    );
+
+    final items = state.map((item) => OrderItemsCompanion(
+      id:          Value(generateId()),
+      orderId:     Value(orderId),
+      productId:   Value(item.productId),
+      productName: Value(item.productName),
+      unitPrice:   Value(item.unitPrice),
+      quantity:    Value(item.quantity),
+      lineTotal:   Value(item.lineTotal),
+    )).toList();
+
+    await db.orderDao.insertFullOrder(order: order, items: items);
+    clear();
+    _ref.read(syncProvider.notifier).syncNow();
+  }
+
+  /// Append current cart items to an existing open tab.
+  Future<void> addToActiveTab(Order tab) async {
+    if (state.isEmpty) return;
+    final db = _ref.read(databaseProvider);
+
+    await _validateStock(db);
+
+    final newItems = state.map((item) => OrderItemsCompanion(
+      id:          Value(generateId()),
+      orderId:     Value(tab.id),
+      productId:   Value(item.productId),
+      productName: Value(item.productName),
+      unitPrice:   Value(item.unitPrice),
+      quantity:    Value(item.quantity),
+      lineTotal:   Value(item.lineTotal),
+    )).toList();
+
+    await db.orderDao.addItemsToTab(
+      orderId: tab.id,
+      newItems: newItems,
+      isTaxEnabled: isTaxEnabled,
+      taxRate: taxRate,
+    );
+
+    clear();
+    _ref.read(activeTabProvider.notifier).state = null;
     _ref.read(syncProvider.notifier).syncNow();
   }
 }

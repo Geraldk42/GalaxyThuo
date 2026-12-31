@@ -77,7 +77,9 @@ class OrderReceiptDialog extends StatelessWidget {
                       border: Border.all(color: AppColors.primaryLight.withValues(alpha: 0.5)),
                     ),
                     child: Text(
-                      'RECEIPT ${order.orderNumber}',
+                      order.status == 'pending'
+                          ? 'CUSTOMER BILL • ${order.orderNumber}'
+                          : 'RECEIPT ${order.orderNumber}',
                       style: GoogleFonts.inter(
                         fontWeight: FontWeight.w700,
                         fontSize: 12,
@@ -108,8 +110,16 @@ class OrderReceiptDialog extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Payment:', style: GoogleFonts.inter(fontSize: 12, color: AppColors.textLight)),
-                        Text(order.paymentMethod.toUpperCase(), style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                        Text(
+                          order.status == 'pending' ? 'Status:' : 'Payment:',
+                          style: GoogleFonts.inter(fontSize: 12, color: AppColors.textLight),
+                        ),
+                        Text(
+                          order.status == 'pending'
+                              ? 'OPEN TAB (UNPAID)'
+                              : (order.status == 'voided' ? 'VOIDED' : order.paymentMethod.toUpperCase()),
+                          style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary),
+                        ),
                       ],
                     ),
                     if (customerName != null && customerName.isNotEmpty) ...[
@@ -191,7 +201,7 @@ class OrderReceiptDialog extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'TOTAL',
+                          order.status == 'pending' ? 'BALANCE DUE' : 'TOTAL',
                           style: GoogleFonts.poppins(
                             fontWeight: FontWeight.w800,
                             fontSize: 16,

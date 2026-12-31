@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/constants/app_categories.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../orders/data/providers/orders_provider.dart';
 import '../../../sell/data/providers/database_provider.dart';
@@ -47,6 +48,18 @@ class TopProductItem {
   });
 }
 
+class CashierShiftSummary {
+  final String cashierName;
+  final int orderCount;
+  final double totalRevenue;
+
+  const CashierShiftSummary({
+    required this.cashierName,
+    required this.orderCount,
+    required this.totalRevenue,
+  });
+}
+
 class ReportSummary {
   final double totalRevenue;
   final int totalOrders;
@@ -57,6 +70,11 @@ class ReportSummary {
   final double cardTotal;
   final Map<String, double> categoryTotals;
   final List<TopProductItem> topProducts;
+  final int openTabsCount;
+  final double openTabsTotal;
+  final int voidedCount;
+  final double voidedTotal;
+  final List<CashierShiftSummary> cashierSummaries;
 
   const ReportSummary({
     required this.totalRevenue,
@@ -68,6 +86,11 @@ class ReportSummary {
     required this.cardTotal,
     required this.categoryTotals,
     required this.topProducts,
+    this.openTabsCount = 0,
+    this.openTabsTotal = 0.0,
+    this.voidedCount = 0,
+    this.voidedTotal = 0.0,
+    this.cashierSummaries = const [],
   });
 
   static const empty = ReportSummary(
@@ -92,11 +115,13 @@ class ReportSummary {
 
 final reportsSummaryProvider = Provider<AsyncValue<ReportSummary>>((ref) {
   final ordersAsync = ref.watch(allOrdersProvider);
+  final openTabsAsync = ref.watch(openTabsProvider);
   final itemsAsync = ref.watch(allOrderItemsProvider);
   final productsAsync = ref.watch(allDbProductsProvider);
   final range = ref.watch(reportsDateRangeProvider);
 
   if (ordersAsync is AsyncLoading ||
+      openTabsAsync is AsyncLoading ||
       itemsAsync is AsyncLoading ||
       productsAsync is AsyncLoading) {
     return const AsyncLoading();
@@ -112,7 +137,10 @@ final reportsSummaryProvider = Provider<AsyncValue<ReportSummary>>((ref) {
     return AsyncError(productsAsync.error ?? 'Error loading products', productsAsync.stackTrace ?? StackTrace.current);
   }
 
-  final allOrders = ordersAsync.value ?? [];
+  final allOrders = [
+    ...(ordersAsync.value ?? []),
+    ...(openTabsAsync.value ?? []),
+  ];
   final allItems = itemsAsync.value ?? [];
   final allProducts = productsAsync.value ?? [];
 
@@ -153,16 +181,22 @@ final reportsSummaryProvider = Provider<AsyncValue<ReportSummary>>((ref) {
     return const AsyncData(ReportSummary.empty);
   }
 
-  final orderIds = filteredOrders.map((o) => o.id).toSet();
-  final filteredItems = allItems.where((i) => orderIds.contains(i.orderId)).toList();
+  // Separate paid orders from open tabs ('pending') and voided orders ('voided')
+  final paidOrders = filteredOrders.where((o) => o.status != 'pending' && o.status != 'voided').toList();
+  final openTabOrders = filteredOrders.where((o) => o.status == 'pending').toList();
+  final voidedOrders = filteredOrders.where((o) => o.status == 'voided').toList();
 
-  // 2. Aggregate totals
+  final paidOrderIds = paidOrders.map((o) => o.id).toSet();
+  final filteredItems = allItems.where((i) => paidOrderIds.contains(i.orderId)).toList();
+
+  // 2. Aggregate paid totals & per-cashier shift breakdown
   double revenue = 0.0;
   double cash = 0.0;
   double mpesa = 0.0;
   double card = 0.0;
+  final cashierMap = <String, ({int count, double total})>{};
 
-  for (final o in filteredOrders) {
+  for (final o in paidOrders) {
     revenue += o.total;
     switch (o.paymentMethod.toLowerCase()) {
       case 'cash':
@@ -175,23 +209,37 @@ final reportsSummaryProvider = Provider<AsyncValue<ReportSummary>>((ref) {
         card += o.total;
         break;
     }
+
+    final cName = (o.cashierName != null && o.cashierName!.trim().isNotEmpty)
+        ? o.cashierName!.trim()
+        : 'Store Owner';
+    final prev = cashierMap[cName];
+    cashierMap[cName] = (
+      count: (prev?.count ?? 0) + 1,
+      total: (prev?.total ?? 0.0) + o.total,
+    );
   }
 
-  final totalOrders = filteredOrders.length;
+  final cashierSummaries = cashierMap.entries
+      .map((e) => CashierShiftSummary(
+            cashierName: e.key,
+            orderCount: e.value.count,
+            totalRevenue: e.value.total,
+          ))
+      .toList()
+    ..sort((a, b) => b.totalRevenue.compareTo(a.totalRevenue));
+
+  final totalOrders = paidOrders.length;
   final avgOrder = totalOrders > 0 ? revenue / totalOrders : 0.0;
   final totalItems = filteredItems.fold(0, (sum, i) => sum + i.quantity);
 
   // 3. Category breakdown
   final productCategoryMap = {for (final p in allProducts) p.id: p.category};
-  final categoryTotals = <String, double>{
-    'candy': 0.0,
-    'ice_cream': 0.0,
-    'cake': 0.0,
-    'soft_drink': 0.0,
-  };
+  final categoryTotals = AppCategories.emptyCategoryTotals();
 
   for (final item in filteredItems) {
-    final cat = (item.productId != null ? productCategoryMap[item.productId] : null) ?? 'candy';
+    final cat = (item.productId != null ? productCategoryMap[item.productId] : null) ??
+        AppCategories.defaultCategoryDbValue;
     categoryTotals[cat] = (categoryTotals[cat] ?? 0.0) + item.lineTotal;
   }
 
@@ -199,7 +247,8 @@ final reportsSummaryProvider = Provider<AsyncValue<ReportSummary>>((ref) {
   final productStats = <String, ({int qty, double revenue, String category})>{};
   for (final item in filteredItems) {
     final prev = productStats[item.productName];
-    final cat = (item.productId != null ? productCategoryMap[item.productId] : null) ?? 'candy';
+    final cat = (item.productId != null ? productCategoryMap[item.productId] : null) ??
+        AppCategories.defaultCategoryDbValue;
     if (prev == null) {
       productStats[item.productName] = (
         qty: item.quantity,
@@ -235,5 +284,10 @@ final reportsSummaryProvider = Provider<AsyncValue<ReportSummary>>((ref) {
     cardTotal: card,
     categoryTotals: categoryTotals,
     topProducts: topProducts.take(5).toList(),
+    openTabsCount: openTabOrders.length,
+    openTabsTotal: openTabOrders.fold(0.0, (s, o) => s + o.total),
+    voidedCount: voidedOrders.length,
+    voidedTotal: voidedOrders.fold(0.0, (s, o) => s + o.total),
+    cashierSummaries: cashierSummaries,
   ));
 });

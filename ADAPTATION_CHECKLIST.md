@@ -62,17 +62,18 @@ Adaptation of Mautamu POS (offline-first Flutter + Drift SQLite + Supabase) for 
 
 ---
 
-## 5. Bar & Restaurant Logic *(Deferred — To Be Added Later)*
-- [ ] **Open Tabs / Table Bills (`status = 'pending'`):**
-  - [ ] Add "Open Tab / Save Bill" option in `checkout_screen.dart` & `cart_provider.dart` using `customerName` for table/guest name
-  - [ ] Add "Open Tabs" filter/view in `orders_screen.dart`
-  - [ ] Support adding more items to an existing open tab and settling (`pending` → `paid` + payment method + receipt)
-- [ ] **Owner-PIN Order Voiding (`status = 'voided'`):**
-  - [ ] Add "Void Order" button in `order_detail_sheet.dart` gated by Owner PIN
-  - [ ] Implement atomic void in `OrderDao`: set `status = 'voided'`, `syncedAt = null`, and restore `products.stockQuantity`
-- [ ] **Shift & Revenue Reporting:**
-  - [ ] Exclude `voided` and `pending` orders from paid revenue, payment totals, and top products
-  - [ ] Display Open Tabs total and Voided count separately + per-cashier shift summary
+## 5. Bar & Restaurant Logic (Using Existing `orders.status` & `customer_name`)
+- [x] **Open Tabs / Table Bills (`status = 'pending'`):**
+  - [x] Add "Open Tab / Save Bill" option in `checkout_screen.dart` & `cart_provider.dart` using `customerName` for table/guest name (deducts stock immediately)
+  - [x] Add "Open Tabs" tab in `orders_screen.dart`
+  - [x] Support adding more items to an existing open tab and settling (`pending` → `paid` + payment method + receipt)
+- [x] **Owner-PIN Order Voiding (`status = 'voided'`):**
+  - [x] Add "Void Order" button in `order_detail_sheet.dart` gated by Owner PIN (`PinService` / `PinPadView`)
+  - [x] Implement atomic void in `OrderDao`: set `status = 'voided'`, `syncedAt = null`, and restore `products.stockQuantity`
+- [x] **Shift & Revenue Reporting:**
+  - [x] Exclude `voided` and `pending` orders from paid revenue, payment totals, and top products in `reports_provider.dart` and `orders_screen.dart`
+  - [x] Display Open Tabs total and Voided count separately
+  - [x] Add per-cashier shift summary using `orders.cashierName`
 
 ---
 

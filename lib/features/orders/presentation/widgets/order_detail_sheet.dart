@@ -1,10 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/security/pin_service.dart';
+import '../../../../core/security/widgets/pin_pad_view.dart';
+import '../../../../core/sync/sync_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../sell/data/providers/cart_provider.dart';
+import '../../../sell/data/providers/database_provider.dart';
+import '../../../settings/data/providers/payment_methods_provider.dart';
 import '../../data/providers/orders_provider.dart';
 import 'order_receipt_dialog.dart';
 
@@ -27,6 +34,8 @@ class OrderDetailSheet extends ConsumerWidget {
     };
 
     final custName = order.customerName;
+    final isPending = order.status == 'pending';
+    final isVoided = order.status == 'voided';
 
     return Container(
       decoration: BoxDecoration(
@@ -80,19 +89,31 @@ class OrderDetailSheet extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE8F5E9),
+                    color: isPending
+                        ? const Color(0xFFFEF3C7)
+                        : (isVoided ? const Color(0xFFFEE2E2) : const Color(0xFFE8F5E9)),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.check_circle_rounded, size: 14, color: Color(0xFF2E7D32)),
+                      Icon(
+                        isPending
+                            ? Icons.schedule_rounded
+                            : (isVoided ? Icons.cancel_rounded : Icons.check_circle_rounded),
+                        size: 14,
+                        color: isPending
+                            ? const Color(0xFFB45309)
+                            : (isVoided ? const Color(0xFFB91C1C) : const Color(0xFF2E7D32)),
+                      ),
                       const SizedBox(width: 4),
                       Text(
-                        'PAID',
+                        isPending ? 'OPEN TAB' : (isVoided ? 'VOIDED' : 'PAID'),
                         style: GoogleFonts.inter(
                           fontWeight: FontWeight.w700,
                           fontSize: 12,
-                          color: const Color(0xFF2E7D32),
+                          color: isPending
+                              ? const Color(0xFFB45309)
+                              : (isVoided ? const Color(0xFFB91C1C) : const Color(0xFF2E7D32)),
                         ),
                       ),
                     ],
@@ -258,36 +279,219 @@ class OrderDetailSheet extends ConsumerWidget {
             ),
           ),
 
-          // Action Button: View Receipt
+          // Action Buttons: Open Tab actions / View Receipt / Owner-PIN Void
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  final items = itemsAsync.value ?? [];
-                  showDialog(
-                    context: context,
-                    builder: (_) => OrderReceiptDialog(order: order, items: items),
-                  );
-                },
-                icon: const Icon(Icons.receipt_long_rounded, size: 20),
-                label: Text(
-                  'View Official Receipt 🧾',
-                  style: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 15),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (isPending) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            ref.read(activeTabProvider.notifier).state = order;
+                            Navigator.of(context).pop();
+                            context.go('/');
+                          },
+                          icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
+                          label: Text(
+                            'Add Items',
+                            style: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 14),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.primary,
+                            side: const BorderSide(color: AppColors.primary),
+                            minimumSize: const Size(0, 48),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () => _showSettleTabDialog(context, ref),
+                          icon: const Icon(Icons.payments_rounded, size: 18),
+                          label: Text(
+                            'Settle Tab',
+                            style: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 14),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.success,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(0, 48),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            elevation: 0,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      final items = itemsAsync.value ?? [];
+                      showDialog(
+                        context: context,
+                        builder: (_) => OrderReceiptDialog(order: order, items: items),
+                      );
+                    },
+                    icon: const Icon(Icons.receipt_long_rounded, size: 20),
+                    label: Text(
+                      isPending ? 'Print Tab Bill 🧾' : 'View Official Receipt 🧾',
+                      style: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 15),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      elevation: 0,
+                    ),
+                  ),
                 ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  elevation: 0,
-                ),
-              ),
+                if (!isVoided) ...[
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: () => _promptOwnerPinAndVoid(context, ref),
+                    icon: const Icon(Icons.block_rounded, size: 16, color: AppColors.error),
+                    label: Text(
+                      'Void Order (Owner PIN)',
+                      style: GoogleFonts.inter(
+                        color: AppColors.error,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _showSettleTabDialog(BuildContext context, WidgetRef ref) async {
+    final methods = ref.read(paymentMethodsProvider).activeMethods;
+    final available = methods.isNotEmpty ? methods : PaymentMethod.values;
+
+    final chosen = await showDialog<PaymentMethod>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          'Settle Tab • ${formatPrice(order.total)}',
+          style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 17, color: ctx.inkColor),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Select payment method for ${order.customerName ?? order.orderNumber}:',
+              style: GoogleFonts.inter(fontSize: 13, color: ctx.inkSecondaryColor),
+            ),
+            const SizedBox(height: 12),
+            ...available.map(
+              (m) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: OutlinedButton(
+                  onPressed: () => Navigator.of(ctx).pop(m),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    side: BorderSide(color: ctx.borderColor),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: Text(
+                    '${m.emoji}  ${m.label}',
+                    style: GoogleFonts.inter(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      color: ctx.inkColor,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text('Cancel', style: GoogleFonts.inter(color: ctx.inkSecondaryColor)),
+          ),
+        ],
+      ),
+    );
+
+    if (chosen == null || !context.mounted) return;
+
+    try {
+      final db = ref.read(databaseProvider);
+      await db.orderDao.settleTab(
+        orderId: order.id,
+        paymentMethod: chosen.dbValue,
+      );
+      ref.read(syncProvider.notifier).syncNow();
+      if (context.mounted) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Tab settled via ${chosen.label}!'),
+            backgroundColor: AppColors.success,
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to settle tab: $e'), backgroundColor: AppColors.error),
+        );
+      }
+    }
+  }
+
+  Future<void> _promptOwnerPinAndVoid(BuildContext context, WidgetRef ref) async {
+    final pinService = PinService();
+    final verified = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => PinPadView(
+        title: 'Owner PIN Required',
+        subtitle: 'Enter Store Owner PIN to void ${order.orderNumber} and restore stock.',
+        onVerify: (pin) => pinService.verifyPin(pin),
+        onSuccess: () => Navigator.of(ctx).pop(true),
+        onCancel: () => Navigator.of(ctx).pop(false),
+      ),
+    );
+
+    if (verified != true || !context.mounted) return;
+
+    try {
+      final db = ref.read(databaseProvider);
+      await db.orderDao.voidOrder(order.id);
+      ref.read(syncProvider.notifier).syncNow();
+      if (context.mounted) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${order.orderNumber} voided & stock restored.'),
+            backgroundColor: AppColors.warning,
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not void order: $e'), backgroundColor: AppColors.error),
+        );
+      }
+    }
   }
 }

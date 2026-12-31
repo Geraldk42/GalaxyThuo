@@ -21,6 +21,8 @@ class ReceiptPrinterService {
     final pdf = pw.Document();
     final date = DateTime.tryParse(order.createdAt) ?? DateTime.now();
     final formattedDate = DateFormat('dd MMM yyyy, hh:mm a').format(date);
+    final isPending = order.status == 'pending';
+    final isVoided = order.status == 'voided';
 
     // Roll paper format: 80mm width with continuous vertical height
     const pageFormat = PdfPageFormat(
@@ -64,8 +66,16 @@ class ReceiptPrinterService {
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
-                  pw.Text('Order: ${order.orderNumber}', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
-                  pw.Text(order.paymentMethod.toUpperCase(), style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
+                  pw.Text(
+                    isPending ? 'Bill: ${order.orderNumber}' : 'Order: ${order.orderNumber}',
+                    style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+                  ),
+                  pw.Text(
+                    isPending
+                        ? 'UNPAID BILL'
+                        : (isVoided ? 'VOIDED' : order.paymentMethod.toUpperCase()),
+                    style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+                  ),
                 ],
               ),
               pw.SizedBox(height: 2),
@@ -138,7 +148,10 @@ class ReceiptPrinterService {
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
-                  pw.Text('TOTAL PAID:', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
+                  pw.Text(
+                    isPending ? 'BALANCE DUE:' : (isVoided ? 'VOIDED:' : 'TOTAL PAID:'),
+                    style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+                  ),
                   pw.Text('KES ${order.total.toStringAsFixed(2)}', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
                 ],
               ),
@@ -196,9 +209,11 @@ class ReceiptPrinterService {
     final date = DateTime.tryParse(order.createdAt) ?? DateTime.now();
     final formattedDate = DateFormat('dd MMM yyyy, hh:mm a').format(date);
 
+    final isPending = order.status == 'pending';
+    final isVoided = order.status == 'voided';
     final sb = StringBuffer();
     sb.writeln('🥂 *${AppBrand.defaultShopNameUpper}*');
-    sb.writeln('Receipt: *${order.orderNumber}*');
+    sb.writeln(isPending ? 'Bill (Open Tab): *${order.orderNumber}*' : 'Receipt: *${order.orderNumber}*');
     sb.writeln('Date: $formattedDate');
     if (order.cashierName != null) sb.writeln('Cashier: ${order.cashierName}');
     if (order.customerName != null) sb.writeln('Customer: ${order.customerName}');
@@ -211,21 +226,29 @@ class ReceiptPrinterService {
     if (order.taxAmount > 0) {
       sb.writeln('Tax: KES ${order.taxAmount.toStringAsFixed(2)}');
     }
-    sb.writeln('*TOTAL: KES ${order.total.toStringAsFixed(2)}*');
-    sb.writeln('Payment: ${order.paymentMethod.toUpperCase()} (PAID)');
+    sb.writeln(
+      isPending
+          ? '*BALANCE DUE: KES ${order.total.toStringAsFixed(2)}*'
+          : '*TOTAL: KES ${order.total.toStringAsFixed(2)}*',
+    );
+    sb.writeln(
+      isPending
+          ? 'Status: OPEN TAB (UNPAID)'
+          : (isVoided ? 'Status: VOIDED' : 'Payment: ${order.paymentMethod.toUpperCase()} (PAID)'),
+    );
     sb.writeln('\nThank you for choosing ${AppBrand.defaultShopName}! 🍽️✨');
 
     final pdfBytes = await generateReceiptPdf(order: order, items: items);
     final xFile = XFile.fromData(
       pdfBytes,
-      name: 'Receipt_${order.orderNumber}.pdf',
+      name: '${isPending ? 'Bill' : 'Receipt'}_${order.orderNumber}.pdf',
       mimeType: 'application/pdf',
     );
 
     await Share.shareXFiles(
       [xFile],
       text: sb.toString(),
-      subject: '${AppBrand.appName} Receipt - ${order.orderNumber}',
+      subject: '${AppBrand.appName} ${isPending ? 'Bill' : 'Receipt'} - ${order.orderNumber}',
     );
   }
 }

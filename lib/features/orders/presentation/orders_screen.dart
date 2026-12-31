@@ -24,7 +24,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -36,13 +36,18 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
   @override
   Widget build(BuildContext context) {
     final activeFilter = ref.watch(orderPaymentFilterProvider);
+    final openTabsAsync = ref.watch(openTabsProvider);
     final todayOrdersAsync = ref.watch(filteredTodayOrdersProvider);
     final allOrdersAsync = ref.watch(filteredAllOrdersProvider);
 
-    // Calculate today's summary stats
-    final rawTodayOrders = ref.watch(todayOrdersProvider).value ?? [];
-    final todayRevenue = rawTodayOrders.fold(0.0, (sum, o) => sum + o.total);
-    final todayCount = rawTodayOrders.length;
+    // Calculate today's summary stats (paid orders only)
+    final rawOpenTabs = openTabsAsync.value ?? [];
+    final openTabsCount = rawOpenTabs.length;
+    final rawTodayPaid = (ref.watch(todayOrdersProvider).value ?? [])
+        .where((o) => o.status != 'voided' && o.status != 'pending')
+        .toList();
+    final todayRevenue = rawTodayPaid.fold(0.0, (sum, o) => sum + o.total);
+    final todayCount = rawTodayPaid.length;
 
     return Scaffold(
       backgroundColor: context.scaffoldBg,
@@ -90,10 +95,11 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
           controller: _tabController,
           labelColor: AppColors.primary,
           unselectedLabelColor: AppColors.textLight,
-          labelStyle: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 14),
+          labelStyle: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 13),
           indicatorColor: AppColors.primary,
           indicatorWeight: 3,
           tabs: [
+            Tab(text: 'Open Tabs ($openTabsCount)'),
             Tab(text: 'Today ($todayCount)'),
             const Tab(text: 'All Time'),
           ],
@@ -159,9 +165,18 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
               controller: _tabController,
               children: [
                 _buildOrdersList(
+                  asyncOrders: openTabsAsync,
+                  emptyTitle: 'No open tabs',
+                  emptySubtitle: 'Tap "Open Tab (Save Bill)" at checkout to hold a customer or table bill.',
+                  onRefresh: () async {
+                    ref.invalidate(openTabsProvider);
+                  },
+                ),
+                _buildOrdersList(
                   asyncOrders: todayOrdersAsync,
                   emptyTitle: 'No orders yet today',
                   emptySubtitle: 'Ring up a customer to see today’s sales appear here!',
+                  showPreviousDaysButton: true,
                   onRefresh: () async {
                     ref.invalidate(todayOrdersProvider);
                   },
@@ -187,6 +202,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
     required String emptyTitle,
     required String emptySubtitle,
     required Future<void> Function() onRefresh,
+    bool showPreviousDaysButton = false,
   }) {
     return asyncOrders.when(
       loading: () => const Center(
@@ -227,9 +243,9 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
                     decoration: BoxDecoration(
-                      color: AppColors.blushCard,
+                      color: context.accentTintBg,
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: const Color(0xFFFBCFE8)),
+                      border: Border.all(color: context.borderColor),
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -239,11 +255,11 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                           height: 64,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: context.cardBg,
                             shape: BoxShape.circle,
-                            border: Border.all(color: const Color(0xFFFBCFE8)),
+                            border: Border.all(color: context.borderColor),
                           ),
-                          child: const Text('🍰', style: TextStyle(fontSize: 32)),
+                          child: const Text('🥂', style: TextStyle(fontSize: 32)),
                         ),
                         const SizedBox(height: 16),
                         Text(
@@ -251,7 +267,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                           style: GoogleFonts.inter(
                             fontWeight: FontWeight.w700,
                             fontSize: 18,
-                            color: AppColors.ink,
+                            color: context.inkColor,
                             letterSpacing: -0.3,
                           ),
                         ),
@@ -261,7 +277,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                           textAlign: TextAlign.center,
                           style: GoogleFonts.inter(
                             fontSize: 13,
-                            color: AppColors.inkSecondary,
+                            color: context.inkSecondaryColor,
                           ),
                         ),
                         const SizedBox(height: 20),
@@ -269,7 +285,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                           onPressed: () => context.go('/'),
                           icon: const Icon(Icons.point_of_sale_rounded, size: 18),
                           label: Text(
-                            'Ring Up a Sweet Sale',
+                            'Ring Up a Sale',
                             style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13),
                           ),
                           style: FilledButton.styleFrom(
@@ -278,6 +294,17 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                           ),
                         ),
+                        if (showPreviousDaysButton) ...[
+                          const SizedBox(height: 10),
+                          TextButton.icon(
+                            onPressed: () => _tabController.animateTo(2),
+                            icon: const Icon(Icons.history_rounded, size: 16),
+                            label: Text(
+                              'View Previous Days',
+                              style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -292,8 +319,23 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
           onRefresh: onRefresh,
           child: ListView.builder(
             padding: const EdgeInsets.symmetric(vertical: 10),
-            itemCount: orders.length,
+            itemCount: orders.length + (showPreviousDaysButton ? 1 : 0),
             itemBuilder: (context, index) {
+              if (showPreviousDaysButton && index == orders.length) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Center(
+                    child: TextButton.icon(
+                      onPressed: () => _tabController.animateTo(2),
+                      icon: const Icon(Icons.history_rounded, size: 16),
+                      label: Text(
+                        'View Previous Days',
+                        style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13),
+                      ),
+                    ),
+                  ),
+                );
+              }
               return OrderCard(order: orders[index]);
             },
           ),

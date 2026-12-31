@@ -26,15 +26,14 @@ class AppUpdateService {
     String? localName,
     String? remoteName,
   }) {
-    // 1. Direct raw code comparison (works if both are raw e.g. 12 > 11, or both are ABI-offset e.g. 2012 > 2011)
-    if (remoteCode > localCode) return true;
-
-    // 2. Normalized comparison stripping ABI offsets (e.g. 2011 % 1000 = 11, vs 12)
+    // 1. Normalize ABI offsets (1000+ for armeabi-v7a, 2000+ for arm64-v8a)
+    //    so a 32-bit build (e.g. 1006) matches a 64-bit remote code (e.g. 2006).
     final normLocal = localCode >= 1000 ? localCode % 1000 : localCode;
     final normRemote = remoteCode >= 1000 ? remoteCode % 1000 : remoteCode;
     if (normRemote > normLocal) return true;
+    if (normRemote < normLocal) return false;
 
-    // 3. Semantic version name comparison fallback (e.g. "1.0.11" > "1.0.10")
+    // 2. Semantic version name comparison fallback when build numbers match
     if (localName != null &&
         remoteName != null &&
         localName.isNotEmpty &&

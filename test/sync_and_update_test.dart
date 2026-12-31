@@ -139,6 +139,28 @@ void main() {
         ),
         isFalse,
       );
+
+      // Scenario 7: 32-bit armeabi-v7a (1006) vs 64-bit remote code (2006) on same version
+      expect(
+        AppUpdateService.isNewerVersion(
+          localCode: 1006,
+          remoteCode: 2006,
+          localName: '1.0.5',
+          remoteName: '1.0.5',
+        ),
+        isFalse,
+      );
+
+      // Scenario 8: 32-bit armeabi-v7a (1006) vs newer 64-bit remote code (2007)
+      expect(
+        AppUpdateService.isNewerVersion(
+          localCode: 1006,
+          remoteCode: 2007,
+          localName: '1.0.5',
+          remoteName: '1.0.6',
+        ),
+        isTrue,
+      );
     });
   });
 }
