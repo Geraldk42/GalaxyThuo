@@ -132,7 +132,7 @@ jobs:
             echo "::warning::KEYSTORE_BASE64 secret not found! Build will use fallback keystore."
           fi
 
-      - name: Build ARM64 Release APK (Phones & POS Terminals, ~24MB)
+      - name: Build Universal ARM Release APK (32-bit & 64-bit Android)
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/android/app/release.keystore
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || 'android' }}
@@ -140,22 +140,15 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'android' }}
         run: |
           flutter build apk --release \
-            --target-platform android-arm64 \
-            --split-per-abi \
+            --target-platform android-arm,android-arm64 \
             --obfuscate \
             --split-debug-info=build/symbols \
             --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
             --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}" \
             --dart-define=SENTRY_DSN="${{ secrets.SENTRY_DSN }}"
           mkdir -p release-output
-          # Primary ARM64 APK for modern Android phones and POS (~24MB, well under Supabase 50MB limit)
-          if [ -f "build/app/outputs/flutter-apk/app-arm64-v8a-release.apk" ]; then
-            cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk release-output/galaxythuo-pos.apk
-            cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk release-output/galaxythuo-pos-arm64.apk
-          else
-            cp build/app/outputs/flutter-apk/app-release.apk release-output/galaxythuo-pos.apk
-            cp build/app/outputs/flutter-apk/app-release.apk release-output/galaxythuo-pos-arm64.apk
-          fi
+          # Universal ARM APK (armeabi-v7a + arm64-v8a) for 32-bit and 64-bit Android devices
+          cp build/app/outputs/flutter-apk/app-release.apk release-output/galaxythuo-pos.apk
           echo "Generated APK sizes:"
           ls -lh release-output/
 
@@ -244,16 +237,14 @@ jobs:
         with:
           files: |
             release-output/galaxythuo-pos.apk
-            release-output/galaxythuo-pos-arm64.apk
           name: GalaxyThuo POS ${{ github.ref_name }}
           body: |
             ## GalaxyThuo POS ${{ github.ref_name }}
             
             Automated production build for Android.
             
-            ### Packages:
-            * **`galaxythuo-pos.apk`** (~24 MB): Default ARM64 release for modern Android phones and POS terminals. Used for automatic Over-The-Air updates.
-            * **`galaxythuo-pos-arm64.apk`** (~24 MB): 64-bit ARM architecture build.
+            ### Package:
+            * **`galaxythuo-pos.apk`**: Universal ARM release (`armeabi-v7a` + `arm64-v8a`) supporting both 32-bit and 64-bit Android phones and POS terminals. Used for automatic Over-The-Air updates.
             
             ${{ github.event.inputs.release_notes }}
           generate_release_notes: true
@@ -280,24 +271,19 @@ jobs:
             exit 0
           fi
 
-          # The primary APK uploaded to Supabase Storage is ARM64 (galaxythuo-pos.apk).
-          # In split-per-abi Android builds, Gradle gives ARM64 an ABI offset of 2000.
-          # We publish the ARM64 versionCode (2000 + VERSION_CODE) so legacy installed apps
-          # (with localCode >= 2000) immediately detect the update.
-          ARM64_CODE=$((2000 + VERSION_CODE))
-
-          # Direct public download URL from Supabase Storage (bypasses private GitHub 404)
+          # Universal ARM APK uses the exact base versionCode from pubspec.yaml.
+          # AppUpdateService normalizes any legacy ABI-offset localCode (>= 1000) automatically.
           APK_URL="${SUPABASE_URL}/storage/v1/object/public/releases/galaxythuo-pos.apk"
 
           echo "Updating Supabase app_versions table:"
           echo "  version_name: $VERSION_NAME"
-          echo "  version_code: $ARM64_CODE (base: $VERSION_CODE)"
+          echo "  version_code: $VERSION_CODE"
           echo "  apk_url: $APK_URL"
 
           PAYLOAD=$(jq -n \
             --arg id "latest" \
             --arg vn "$VERSION_NAME" \
-            --argjson vc "$ARM64_CODE" \
+            --argjson vc "$VERSION_CODE" \
             --arg url "$APK_URL" \
             --arg notes "$RELEASE_NOTES" \
             '{
