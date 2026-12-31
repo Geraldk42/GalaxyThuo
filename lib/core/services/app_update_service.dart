@@ -87,9 +87,14 @@ class AppUpdateService {
 
       final remoteCode = (response['version_code'] as num?)?.toInt() ?? 0;
       final remoteName = response['version_name'] as String? ?? '';
-      final apkUrl = response['apk_url'] as String? ?? '';
+      var apkUrl = response['apk_url'] as String? ?? '';
       final notes = response['release_notes'] as String?;
       final mandatory = response['is_mandatory'] as bool? ?? false;
+
+      // Route 32-bit armeabi-v7a split-ABI installs (versionCode 1000..1999) to the ARM32 APK
+      if (localCode >= 1000 && localCode < 2000 && apkUrl.endsWith('galaxythuo-pos.apk')) {
+        apkUrl = apkUrl.replaceFirst('galaxythuo-pos.apk', 'galaxythuo-pos-arm32.apk');
+      }
 
       // Check if remote version is strictly newer via code or semver
       if (apkUrl.isNotEmpty &&

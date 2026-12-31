@@ -132,7 +132,7 @@ jobs:
             echo "::warning::KEYSTORE_BASE64 secret not found! Build will use fallback keystore."
           fi
 
-      - name: Build Universal ARM Release APK (32-bit & 64-bit Android)
+      - name: Build Split-Per-ABI Release APKs (ARM32 + ARM64, <48MB each)
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/android/app/release.keystore
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || 'android' }}
@@ -141,14 +141,15 @@ jobs:
         run: |
           flutter build apk --release \
             --target-platform android-arm,android-arm64 \
+            --split-per-abi \
             --obfuscate \
             --split-debug-info=build/symbols \
             --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
             --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}" \
             --dart-define=SENTRY_DSN="${{ secrets.SENTRY_DSN }}"
           mkdir -p release-output
-          # Universal ARM APK (armeabi-v7a + arm64-v8a) for 32-bit and 64-bit Android devices
-          cp build/app/outputs/flutter-apk/app-release.apk release-output/galaxythuo-pos.apk
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk release-output/galaxythuo-pos.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk release-output/galaxythuo-pos-arm32.apk
           echo "Generated APK sizes:"
           ls -lh release-output/
 
@@ -159,19 +160,20 @@ jobs:
       - name: Validate APK Size Budget (<48MB Gate)
         run: |
           MAX_BYTES=50331648 # 48 MB limit (safe margin under Supabase 50MB free-tier limit)
-          APK_PATH="release-output/galaxythuo-pos.apk"
-          if [ ! -f "$APK_PATH" ]; then
-            echo "::error::Release APK not found at $APK_PATH"
-            exit 1
-          fi
-          SIZE_BYTES=$(stat -c%s "$APK_PATH")
-          SIZE_MB=$(awk "BEGIN {printf \"%.2f\", $SIZE_BYTES / 1048576}")
-          echo "Release APK Size: ${SIZE_MB} MB ($SIZE_BYTES bytes)"
-          if [ "$SIZE_BYTES" -gt "$MAX_BYTES" ]; then
-            echo "::error::Release APK is ${SIZE_MB}MB, exceeding the 48MB budget! Supabase upload will fail."
-            exit 1
-          fi
-          echo "✅ Release APK is within the size budget (${SIZE_MB}MB < 48MB)."
+          for APK_PATH in release-output/galaxythuo-pos.apk release-output/galaxythuo-pos-arm32.apk; do
+            if [ ! -f "$APK_PATH" ]; then
+              echo "::error::Release APK not found at $APK_PATH"
+              exit 1
+            fi
+            SIZE_BYTES=$(stat -c%s "$APK_PATH")
+            SIZE_MB=$(awk "BEGIN {printf \"%.2f\", $SIZE_BYTES / 1048576}")
+            echo "$APK_PATH Size: ${SIZE_MB} MB ($SIZE_BYTES bytes)"
+            if [ "$SIZE_BYTES" -gt "$MAX_BYTES" ]; then
+              echo "::error::$APK_PATH is ${SIZE_MB}MB, exceeding the 48MB budget! Supabase upload will fail."
+              exit 1
+            fi
+          done
+          echo "✅ Both ARM64 and ARM32 APKs are within the 48MB Supabase size budget."
 
       - name: Upload Debug Symbols to Sentry
         continue-on-error: true
@@ -190,7 +192,7 @@ jobs:
             echo "::notice::SENTRY_AUTH_TOKEN not configured or build/symbols directory missing. Symbols preserved in GitHub Artifacts."
           fi
 
-      - name: Upload ARM APK to Supabase Storage (OTA)
+      - name: Upload ARM64 & ARM32 APKs to Supabase Storage (OTA)
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -199,36 +201,36 @@ jobs:
             echo "::warning::SUPABASE_SERVICE_ROLE_KEY or SUPABASE_URL not configured. Skipping Supabase Storage upload."
             exit 0
           fi
-          echo "Uploading release APK to Supabase Storage bucket 'releases'..."
-          RESPONSE_FILE=$(mktemp)
-          # Try PUT first (updates/overwrites existing object in Supabase Storage)
-          UPLOAD_HTTP_CODE=$(curl -s -o "$RESPONSE_FILE" -w "%{http_code}" -X PUT \
-            "${SUPABASE_URL}/storage/v1/object/releases/galaxythuo-pos.apk" \
-            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
-            -H "Content-Type: application/vnd.android.package-archive" \
-            -H "Cache-Control: no-cache, no-store, must-revalidate" \
-            --data-binary "@release-output/galaxythuo-pos.apk")
 
-          # If 404 (object does not exist yet), fallback to POST
-          if [ "$UPLOAD_HTTP_CODE" -eq 404 ]; then
-            echo "Object not found with PUT, attempting POST to create new object..."
-            UPLOAD_HTTP_CODE=$(curl -s -o "$RESPONSE_FILE" -w "%{http_code}" -X POST \
-              "${SUPABASE_URL}/storage/v1/object/releases/galaxythuo-pos.apk" \
+          for FILE_NAME in galaxythuo-pos.apk galaxythuo-pos-arm32.apk; do
+            echo "Uploading $FILE_NAME to Supabase Storage bucket 'releases'..."
+            RESPONSE_FILE=$(mktemp)
+            UPLOAD_HTTP_CODE=$(curl -s -o "$RESPONSE_FILE" -w "%{http_code}" -X PUT \
+              "${SUPABASE_URL}/storage/v1/object/releases/${FILE_NAME}" \
               -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
-              -H "x-upsert: true" \
               -H "Content-Type: application/vnd.android.package-archive" \
-              --data-binary "@release-output/galaxythuo-pos.apk")
-          fi
+              -H "Cache-Control: no-cache, no-store, must-revalidate" \
+              --data-binary "@release-output/${FILE_NAME}")
 
-          if [ "$UPLOAD_HTTP_CODE" -ge 200 ] && [ "$UPLOAD_HTTP_CODE" -lt 300 ]; then
-            echo "✅ Successfully uploaded galaxythuo-pos.apk to Supabase Storage (HTTP $UPLOAD_HTTP_CODE)"
-          else
-            echo "::error::Failed to upload APK to Supabase Storage (HTTP $UPLOAD_HTTP_CODE)."
-            echo "Supabase Response:"
-            cat "$RESPONSE_FILE"
-            exit 1
-          fi
-          rm -f "$RESPONSE_FILE"
+            if [ "$UPLOAD_HTTP_CODE" -eq 404 ]; then
+              echo "Object not found with PUT, attempting POST to create ${FILE_NAME}..."
+              UPLOAD_HTTP_CODE=$(curl -s -o "$RESPONSE_FILE" -w "%{http_code}" -X POST \
+                "${SUPABASE_URL}/storage/v1/object/releases/${FILE_NAME}" \
+                -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+                -H "x-upsert: true" \
+                -H "Content-Type: application/vnd.android.package-archive" \
+                --data-binary "@release-output/${FILE_NAME}")
+            fi
+
+            if [ "$UPLOAD_HTTP_CODE" -ge 200 ] && [ "$UPLOAD_HTTP_CODE" -lt 300 ]; then
+              echo "✅ Successfully uploaded ${FILE_NAME} to Supabase Storage (HTTP $UPLOAD_HTTP_CODE)"
+            else
+              echo "::error::Failed to upload ${FILE_NAME} to Supabase Storage (HTTP $UPLOAD_HTTP_CODE)."
+              cat "$RESPONSE_FILE"
+              exit 1
+            fi
+            rm -f "$RESPONSE_FILE"
+          done
 
       - name: Create GitHub Release (On Git Tag)
         id: create_release
@@ -237,14 +239,16 @@ jobs:
         with:
           files: |
             release-output/galaxythuo-pos.apk
+            release-output/galaxythuo-pos-arm32.apk
           name: GalaxyThuo POS ${{ github.ref_name }}
           body: |
             ## GalaxyThuo POS ${{ github.ref_name }}
             
             Automated production build for Android.
             
-            ### Package:
-            * **`galaxythuo-pos.apk`**: Universal ARM release (`armeabi-v7a` + `arm64-v8a`) supporting both 32-bit and 64-bit Android phones and POS terminals. Used for automatic Over-The-Air updates.
+            ### Packages:
+            * **`galaxythuo-pos.apk`** (~24 MB): 64-bit ARM (`arm64-v8a`) release for modern Android phones and POS terminals.
+            * **`galaxythuo-pos-arm32.apk`** (~22 MB): 32-bit ARM (`armeabi-v7a`) release for older/entry-level Android devices.
             
             ${{ github.event.inputs.release_notes }}
           generate_release_notes: true
@@ -271,19 +275,20 @@ jobs:
             exit 0
           fi
 
-          # Universal ARM APK uses the exact base versionCode from pubspec.yaml.
-          # AppUpdateService normalizes any legacy ABI-offset localCode (>= 1000) automatically.
+          # Split-per-abi gives ARM64 an ABI offset of 2000 (and ARM32 an offset of 1000).
+          # AppUpdateService routes 32-bit installs (1000..1999) to galaxythuo-pos-arm32.apk automatically.
+          ARM64_CODE=$((2000 + VERSION_CODE))
           APK_URL="${SUPABASE_URL}/storage/v1/object/public/releases/galaxythuo-pos.apk"
 
           echo "Updating Supabase app_versions table:"
           echo "  version_name: $VERSION_NAME"
-          echo "  version_code: $VERSION_CODE"
+          echo "  version_code: $ARM64_CODE (base: $VERSION_CODE)"
           echo "  apk_url: $APK_URL"
 
           PAYLOAD=$(jq -n \
             --arg id "latest" \
             --arg vn "$VERSION_NAME" \
-            --argjson vc "$VERSION_CODE" \
+            --argjson vc "$ARM64_CODE" \
             --arg url "$APK_URL" \
             --arg notes "$RELEASE_NOTES" \
             '{
