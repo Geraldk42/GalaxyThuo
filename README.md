@@ -83,7 +83,7 @@ Built with a **Warm Amber & Charcoal** design language (supporting **Light**, **
 3. Ensure `.env.json` is present at the project root (gitignored):
    ```json
    {
-     "SUPABASE_URL": "https://nltcamurpyqbapiyfgsg.supabase.co",
+     "SUPABASE_URL": "https://<your-project-ref>.supabase.co",
      "SUPABASE_ANON_KEY": "<YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY>",
      "SENTRY_DSN": ""
    }

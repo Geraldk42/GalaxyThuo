@@ -35,13 +35,15 @@ NOTIFY pgrst, 'reload schema';
 
 DO $$
 DECLARE
-    v_user_id UUID := '63bd34cd-e4b9-4fb7-8f52-cb095b21c3b9';
+    v_user_id UUID; -- Or set directly: := '<OWNER_AUTH_USER_UUID>';
     v_is_active_int BOOLEAN;
     v_item RECORD;
     v_prod_id UUID;
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM auth.users WHERE id = v_user_id) THEN
-        RAISE EXCEPTION 'User % not found in auth.users.', v_user_id;
+    SELECT id INTO v_user_id FROM auth.users ORDER BY created_at ASC LIMIT 1;
+
+    IF v_user_id IS NULL THEN
+        RAISE EXCEPTION 'No user found in auth.users. Create/sign in your Store Owner account first, then re-run this script.';
     END IF;
 
     SELECT (data_type IN ('integer', 'smallint', 'bigint'))

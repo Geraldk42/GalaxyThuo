@@ -5,7 +5,7 @@ Adaptation of Mautamu POS (offline-first Flutter + Drift SQLite + Supabase) for 
 ---
 
 ## 1. Environment & Backend Isolation
-- [x] Create `.env.json` with new Supabase project credentials (`https://nltcamurpyqbapiyfgsg.supabase.co`) — *gitignored*
+- [x] Create `.env.json` with new Supabase project credentials (`https://<your-project-ref>.supabase.co`) — *gitignored*
 - [x] Update `docs/schema.sql` `public.products` `CHECK` constraint from `('candy', 'ice_cream', 'cake', 'soft_drink')` to `('food', 'beer', 'spirits', 'wine', 'cocktails', 'soft_drink')`
 - [x] **USER ACTION:** Run `docs/schema.sql` (tables, triggers, RLS policies) in the new Supabase SQL Editor
 - [x] **USER ACTION:** Create public Supabase Storage bucket named `releases` for OTA APK updates
