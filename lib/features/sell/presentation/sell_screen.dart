@@ -15,6 +15,7 @@ import '../data/providers/products_provider.dart';
 import 'widgets/category_filter_row.dart';
 import 'widgets/floating_cart_bar.dart';
 import 'widgets/product_card.dart';
+import 'widgets/product_list_table.dart';
 
 class SellScreen extends ConsumerStatefulWidget {
   const SellScreen({super.key});
@@ -151,12 +152,19 @@ class _SellScreenState extends ConsumerState<SellScreen> {
   Widget build(BuildContext context) {
     final productsAsync = ref.watch(productsProvider);
     final cart = ref.watch(cartProvider);
+    final viewMode = ref.watch(sellViewModeProvider);
     final hasSearchQuery = _searchController.text.trim().isNotEmpty;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scaffoldBg = Theme.of(context).scaffoldBackgroundColor;
+    final surfaceBg = isDark ? AppColors.darkSurface : Colors.white;
+    final borderCol = isDark ? AppColors.darkBorderHairline : AppColors.borderHairline;
+    final inkCol = isDark ? AppColors.darkInk : AppColors.ink;
+    final mutedCol = isDark ? AppColors.darkInkMuted : AppColors.inkTertiary;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: scaffoldBg,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: scaffoldBg,
         elevation: 0,
         titleSpacing: 16,
         title: Text(
@@ -188,9 +196,9 @@ class _SellScreenState extends ConsumerState<SellScreen> {
             child: Container(
               height: 46,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: surfaceBg,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.borderHairline),
+                border: Border.all(color: borderCol),
                 boxShadow: const [
                   BoxShadow(
                     color: AppColors.cardShadow,
@@ -201,12 +209,12 @@ class _SellScreenState extends ConsumerState<SellScreen> {
               ),
               child: Row(
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.only(left: 12, right: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 12, right: 8),
                     child: Icon(
                       Icons.search_rounded,
                       size: 20,
-                      color: AppColors.inkTertiary,
+                      color: mutedCol,
                     ),
                   ),
                   Expanded(
@@ -217,14 +225,14 @@ class _SellScreenState extends ConsumerState<SellScreen> {
                       style: GoogleFonts.inter(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.ink,
+                        color: inkCol,
                       ),
                       decoration: InputDecoration(
                         hintText: 'Search menu or scan...',
                         hintStyle: GoogleFonts.inter(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w400,
-                          color: AppColors.inkTertiary,
+                          color: mutedCol,
                         ),
                         border: InputBorder.none,
                         isDense: true,
@@ -279,14 +287,44 @@ class _SellScreenState extends ConsumerState<SellScreen> {
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              hasSearchQuery ? 'Search Results' : 'Products',
-              style: GoogleFonts.inter(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.3,
-                color: AppColors.ink,
-              ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  hasSearchQuery ? 'Search Results' : 'Products',
+                  style: GoogleFonts.inter(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                    color: inkCol,
+                  ),
+                ),
+                Container(
+                  decoration: BoxDecoration(
+                    color: surfaceBg,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: borderCol),
+                  ),
+                  padding: const EdgeInsets.all(2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _ViewModeButton(
+                        icon: Icons.grid_view_rounded,
+                        tooltip: 'Grid View',
+                        selected: viewMode == SellViewMode.grid,
+                        onTap: () => ref.read(sellViewModeProvider.notifier).setMode(SellViewMode.grid),
+                      ),
+                      _ViewModeButton(
+                        icon: Icons.table_rows_rounded,
+                        tooltip: 'List View',
+                        selected: viewMode == SellViewMode.list,
+                        onTap: () => ref.read(sellViewModeProvider.notifier).setMode(SellViewMode.list),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 8),
@@ -349,6 +387,10 @@ class _SellScreenState extends ConsumerState<SellScreen> {
                     ),
                   );
                 }
+                if (viewMode == SellViewMode.list) {
+                  return ProductListTable(products: products);
+                }
+
                 final screenWidth = MediaQuery.of(context).size.width;
                 final int crossAxisCount = screenWidth > 900 ? 4 : (screenWidth > 600 ? 3 : 2);
                 final double childAspectRatio = screenWidth > 600 ? 0.85 : 0.78;
@@ -370,6 +412,47 @@ class _SellScreenState extends ConsumerState<SellScreen> {
         ],
       ),
       bottomSheet: cart.isEmpty ? null : const FloatingCartBar(),
+    );
+  }
+}
+
+class _ViewModeButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ViewModeButton({
+    required this.icon,
+    required this.tooltip,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(
+            icon,
+            size: 17,
+            color: selected
+                ? Colors.white
+                : (isDark ? AppColors.darkInkSecondary : AppColors.inkSecondary),
+          ),
+        ),
+      ),
     );
   }
 }

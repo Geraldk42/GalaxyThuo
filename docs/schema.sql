@@ -200,11 +200,24 @@ ALTER TABLE public.app_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.app_crashes ENABLE ROW LEVEL SECURITY;
 
 -- Allow authenticated and anon access for store operations
+DROP POLICY IF EXISTS "Allow all access to products" ON public.products;
 CREATE POLICY "Allow all access to products" ON public.products FOR ALL USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Allow all access to orders" ON public.orders;
 CREATE POLICY "Allow all access to orders" ON public.orders FOR ALL USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Allow all access to order_items" ON public.order_items;
 CREATE POLICY "Allow all access to order_items" ON public.order_items FOR ALL USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Public read app_versions" ON public.app_versions;
 CREATE POLICY "Public read app_versions" ON public.app_versions FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Allow all access to app_settings" ON public.app_settings;
 CREATE POLICY "Allow all access to app_settings" ON public.app_settings FOR ALL USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Allow anon insert to app_crashes" ON public.app_crashes;
 CREATE POLICY "Allow anon insert to app_crashes" ON public.app_crashes FOR INSERT WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Allow authenticated read app_crashes" ON public.app_crashes;
 CREATE POLICY "Allow authenticated read app_crashes" ON public.app_crashes FOR SELECT USING (true);
 

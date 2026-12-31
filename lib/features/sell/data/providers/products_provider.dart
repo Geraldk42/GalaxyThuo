@@ -1,6 +1,41 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../../core/database/app_database.dart';
 import 'database_provider.dart';
+
+enum SellViewMode { grid, list }
+
+class SellViewModeNotifier extends StateNotifier<SellViewMode> {
+  static const _viewModeKey = 'sell_view_mode';
+  final FlutterSecureStorage _storage;
+
+  SellViewModeNotifier([FlutterSecureStorage? storage])
+      : _storage = storage ?? const FlutterSecureStorage(),
+        super(SellViewMode.grid) {
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final raw = await _storage.read(key: _viewModeKey);
+      if (raw == 'list' && mounted) {
+        state = SellViewMode.list;
+      }
+    } catch (_) {}
+  }
+
+  Future<void> setMode(SellViewMode mode) async {
+    state = mode;
+    try {
+      await _storage.write(key: _viewModeKey, value: mode.name);
+    } catch (_) {}
+  }
+}
+
+final sellViewModeProvider =
+    StateNotifierProvider<SellViewModeNotifier, SellViewMode>((ref) {
+  return SellViewModeNotifier();
+});
 
 enum ProductCategory {
   all('All', null),
