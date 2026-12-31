@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/services/mpesa_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../sell/data/providers/cart_provider.dart';
@@ -19,13 +20,92 @@ class CheckoutScreen extends ConsumerStatefulWidget {
 class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   PaymentMethod _payment = PaymentMethod.cash;
   final _customerCtrl = TextEditingController();
+  final _mpesaPhoneCtrl = TextEditingController();
   bool _processing = false;
+  bool _stkWaiting = false;
+  bool _stkCancelled = false;
   bool _success    = false;
 
   @override
   void dispose() {
     _customerCtrl.dispose();
+    _mpesaPhoneCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _sendStkPushAndComplete() async {
+    final normalized = MpesaService.normalizeKenyanPhone(_mpesaPhoneCtrl.text);
+    if (normalized == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Enter a valid Kenyan phone number (e.g. 0712345678)',
+            style: GoogleFonts.inter(),
+          ),
+          backgroundColor: AppColors.warning,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    final total = ref.read(cartProvider.notifier).total;
+    setState(() {
+      _stkWaiting = true;
+      _stkCancelled = false;
+    });
+
+    try {
+      final checkoutRequestId = await MpesaService.initiateStkPush(
+        phone254: normalized,
+        amount: total,
+      );
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'M-Pesa prompt sent to ${_mpesaPhoneCtrl.text.trim()}. Waiting for PIN...',
+            style: GoogleFonts.inter(),
+          ),
+          backgroundColor: AppColors.primary,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+
+      final result = await MpesaService.pollStkStatus(
+        checkoutRequestId: checkoutRequestId,
+        isCancelled: () => _stkCancelled || !mounted,
+      );
+
+      if (!mounted) return;
+      setState(() => _stkWaiting = false);
+
+      if (result.isPaid) {
+        await _completeSale();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result.message, style: GoogleFonts.inter()),
+            backgroundColor: result.status == MpesaStkStatus.cancelled
+                ? AppColors.warning
+                : AppColors.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _stkWaiting = false);
+      final errorText = e is StateError ? e.message : 'M-Pesa STK Push failed.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorText, style: GoogleFonts.inter()),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Future<void> _completeSale() async {
@@ -162,6 +242,106 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         availableMethods: activePaymentMethods,
                         onChanged: (m) => setState(() => _payment = m),
                       ),
+                      if (_payment == PaymentMethod.mpesa) ...[
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: context.cardBg,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: context.borderColor),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(Icons.phone_android_rounded, size: 18, color: AppColors.success),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'M-Pesa STK Push (Optional)',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: context.inkColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              TextField(
+                                controller: _mpesaPhoneCtrl,
+                                keyboardType: TextInputType.phone,
+                                enabled: !_stkWaiting && !_processing,
+                                style: GoogleFonts.inter(fontSize: 14, color: context.inkColor),
+                                decoration: InputDecoration(
+                                  hintText: 'Customer phone (e.g. 0712345678)',
+                                  hintStyle: GoogleFonts.inter(fontSize: 13, color: context.inkMutedColor),
+                                  prefixIcon: Icon(Icons.dialpad_rounded, size: 18, color: context.inkMutedColor),
+                                  filled: true,
+                                  fillColor: context.elevatedBg,
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide(color: context.borderColor),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide(color: context.borderColor),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              if (_stkWaiting)
+                                Row(
+                                  children: [
+                                    const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.success),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        'Waiting for customer M-Pesa PIN...',
+                                        style: GoogleFonts.inter(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: context.inkColor,
+                                        ),
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => setState(() => _stkCancelled = true),
+                                      child: Text(
+                                        'Cancel',
+                                        style: GoogleFonts.inter(color: AppColors.error, fontWeight: FontWeight.w600, fontSize: 12),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              else
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: OutlinedButton.icon(
+                                    onPressed: _processing ? null : _sendStkPushAndComplete,
+                                    icon: const Icon(Icons.send_to_mobile_rounded, size: 18),
+                                    label: Text(
+                                      'Send STK Prompt • ${formatPrice(notifier.total)}',
+                                      style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13),
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppColors.success,
+                                      side: const BorderSide(color: AppColors.success),
+                                      padding: const EdgeInsets.symmetric(vertical: 11),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       TextField(
                         controller: _customerCtrl,
