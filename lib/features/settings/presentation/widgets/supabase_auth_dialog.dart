@@ -19,6 +19,7 @@ class _SupabaseAuthDialogState extends ConsumerState<SupabaseAuthDialog> {
   final _passwordController = TextEditingController();
   bool _isSignUp = false;
   bool _isLoading = false;
+  bool _obscurePassword = true;
   String? _error;
 
   @override
@@ -128,6 +129,13 @@ class _SupabaseAuthDialogState extends ConsumerState<SupabaseAuthDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fieldFill = isDark ? AppColors.darkSurfaceElevated : AppColors.background;
+    final fieldBorder = isDark ? AppColors.darkBorderHairline : Colors.grey.shade300;
+    final textColor = isDark ? AppColors.darkInk : AppColors.ink;
+    final secondaryColor = isDark ? AppColors.darkInkSecondary : AppColors.textMedium;
+    final hintColor = isDark ? AppColors.darkInkMuted : AppColors.inkMuted;
+
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       title: Row(
@@ -147,34 +155,59 @@ class _SupabaseAuthDialogState extends ConsumerState<SupabaseAuthDialog> {
           children: [
             Text(
               'Sign in to Supabase to enable secure cloud backups and remote sync.',
-              style: GoogleFonts.inter(fontSize: 12, color: AppColors.textMedium),
+              style: GoogleFonts.inter(fontSize: 12, color: secondaryColor),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
+              style: GoogleFonts.inter(color: textColor, fontSize: 14),
               decoration: InputDecoration(
                 labelText: 'Owner Email',
+                labelStyle: GoogleFonts.inter(color: secondaryColor),
                 hintText: 'owner@galaxythuo.com',
+                hintStyle: GoogleFonts.inter(color: hintColor),
                 filled: true,
-                fillColor: AppColors.background,
+                fillColor: fieldFill,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: BorderSide(color: fieldBorder),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: fieldBorder),
                 ),
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _passwordController,
-              obscureText: true,
+              obscureText: _obscurePassword,
+              style: GoogleFonts.inter(color: textColor, fontSize: 14),
               decoration: InputDecoration(
                 labelText: 'Password',
+                labelStyle: GoogleFonts.inter(color: secondaryColor),
                 filled: true,
-                fillColor: AppColors.background,
+                fillColor: fieldFill,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: BorderSide(color: fieldBorder),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: fieldBorder),
+                ),
+                suffixIcon: IconButton(
+                  tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    color: secondaryColor,
+                    size: 20,
+                  ),
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
                 ),
               ),
             ),

@@ -92,7 +92,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Edit Tax Rate (%)',
-          style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 18, color: AppColors.ink),
+          style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 18, color: ctx.inkColor),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -100,15 +100,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           children: [
             Text(
               'Enter percentage of sales tax / VAT applied to orders:',
-              style: GoogleFonts.inter(fontSize: 13, color: AppColors.inkSecondary),
+              style: GoogleFonts.inter(fontSize: 13, color: ctx.inkSecondaryColor),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: ctrl,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              style: GoogleFonts.inter(color: ctx.inkColor, fontSize: 14),
               decoration: InputDecoration(
                 suffixText: '%',
                 hintText: 'e.g. 16.0',
+                filled: true,
+                fillColor: ctx.elevatedBg,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
@@ -117,7 +120,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Cancel', style: GoogleFonts.inter(color: AppColors.inkSecondary)),
+            child: Text('Cancel', style: GoogleFonts.inter(color: ctx.inkSecondaryColor)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -243,9 +246,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final taxRateLabel = taxRate % 1 == 0 ? taxRate.toInt().toString() : taxRate.toStringAsFixed(1);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.scaffoldBg,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.scaffoldBg,
         elevation: 0,
         scrolledUnderElevation: 0,
         // Keep AppBar clean and uncluttered; title is displayed in large iOS style below
@@ -273,7 +276,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 fontSize: 30,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.8,
-                color: AppColors.ink,
+                color: context.inkColor,
               ),
             ),
           ),
@@ -350,9 +353,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.cardBg,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.borderHairline),
+              border: Border.all(color: context.borderColor),
               boxShadow: const [
                 BoxShadow(
                   color: AppColors.cardShadow,
@@ -367,7 +370,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: AppColors.blushCard,
+                    color: context.accentTintBg,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: AppColors.primary.withValues(alpha: 0.15)),
                   ),
@@ -386,7 +389,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           fontWeight: FontWeight.w700,
                           fontSize: 17,
                           letterSpacing: -0.3,
-                          color: AppColors.ink,
+                          color: context.inkColor,
                         ),
                       ),
                       const SizedBox(height: 3),
@@ -394,7 +397,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         'KES • Tax: ${isTaxEnabled ? "$taxRateLabel%" : "Off"} • Owner Mode',
                         style: GoogleFonts.inter(
                           fontSize: 12,
-                          color: AppColors.inkSecondary,
+                          color: context.inkSecondaryColor,
                         ),
                       ),
                     ],
@@ -813,7 +816,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           fontWeight: FontWeight.w600,
           fontSize: 12,
           letterSpacing: 0.8,
-          color: AppColors.inkMuted,
+          color: context.inkMutedColor,
         ),
       ),
     );
@@ -822,9 +825,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget _buildCardContainer(List<Widget> children) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderHairline, width: 1),
+        border: Border.all(color: context.borderColor, width: 1),
         boxShadow: const [
           BoxShadow(
             color: AppColors.cardShadow,
@@ -879,7 +882,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
                         letterSpacing: -0.2,
-                        color: AppColors.ink,
+                        color: context.inkColor,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -887,7 +890,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       subtitle,
                       style: GoogleFonts.inter(
                         fontSize: 12,
-                        color: AppColors.inkSecondary,
+                        color: context.inkSecondaryColor,
                       ),
                     ),
                   ],

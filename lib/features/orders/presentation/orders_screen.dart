@@ -45,9 +45,9 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
     final todayCount = rawTodayOrders.length;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.scaffoldBg,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: context.cardBg,
         elevation: 0,
         actions: const [
           Padding(
@@ -70,7 +70,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                 fontWeight: FontWeight.w700,
                 fontSize: 18,
                 letterSpacing: -0.3,
-                color: AppColors.ink,
+                color: context.inkColor,
               ),
             ),
             if (todayCount > 0)
@@ -103,7 +103,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
         children: [
           // Filter pills row (Dynamic Full-Width Row)
           Container(
-            color: Colors.white,
+            color: context.cardBg,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: SizedBox(
               height: 36,
@@ -123,10 +123,10 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                           curve: Curves.easeInOut,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: isSelected ? AppColors.primary : AppColors.background,
+                            color: isSelected ? AppColors.primary : context.scaffoldBg,
                             borderRadius: BorderRadius.circular(18),
                             border: Border.all(
-                              color: isSelected ? AppColors.primary : AppColors.borderHairline,
+                              color: isSelected ? AppColors.primary : context.borderColor,
                             ),
                           ),
                           child: Padding(
@@ -139,7 +139,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                                 style: GoogleFonts.inter(
                                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                                   fontSize: 12,
-                                  color: isSelected ? Colors.white : AppColors.inkSecondary,
+                                  color: isSelected ? Colors.white : context.inkSecondaryColor,
                                 ),
                               ),
                             ),

@@ -16,9 +16,9 @@ class TopProductsList extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
         decoration: BoxDecoration(
-          color: AppColors.blushCard,
+          color: context.accentTintBg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFFBCFE8)),
+          border: Border.all(color: context.borderColor),
         ),
         child: Column(
           children: [
@@ -27,22 +27,22 @@ class TopProductsList extends StatelessWidget {
               height: 46,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.cardBg,
                 shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFFBCFE8)),
+                border: Border.all(color: context.borderColor),
               ),
               child: const Icon(Icons.restaurant_menu_outlined, size: 22, color: AppColors.primary),
             ),
             const SizedBox(height: 12),
             Text(
               'No items sold in this period yet',
-              style: GoogleFonts.inter(color: AppColors.ink, fontSize: 14, fontWeight: FontWeight.w600),
+              style: GoogleFonts.inter(color: context.inkColor, fontSize: 14, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 4),
             Text(
               'Best sellers will be ranked here once orders are rung up.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(color: AppColors.inkSecondary, fontSize: 12),
+              style: GoogleFonts.inter(color: context.inkSecondaryColor, fontSize: 12),
             ),
           ],
         ),
@@ -54,9 +54,9 @@ class TopProductsList extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderHairline),
+        border: Border.all(color: context.borderColor),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -76,22 +76,22 @@ class TopProductsList extends StatelessWidget {
                 style: GoogleFonts.inter(
                   fontWeight: FontWeight.w700,
                   fontSize: 15,
-                  color: AppColors.ink,
+                  color: context.inkColor,
                   letterSpacing: -0.3,
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.background,
+                  color: context.scaffoldBg,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: AppColors.borderHairline),
+                  border: Border.all(color: context.borderColor),
                 ),
                 child: Text(
                   'By Volume',
                   style: GoogleFonts.inter(
                     fontSize: 11,
-                    color: AppColors.inkSecondary,
+                    color: context.inkSecondaryColor,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

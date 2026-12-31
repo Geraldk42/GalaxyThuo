@@ -93,9 +93,9 @@ class _PinPadViewState extends ConsumerState<PinPadView> {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: context.cardBg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -105,7 +105,7 @@ class _PinPadViewState extends ConsumerState<PinPadView> {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: Colors.grey.shade300,
+              color: context.borderColor,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -134,7 +134,7 @@ class _PinPadViewState extends ConsumerState<PinPadView> {
             style: GoogleFonts.poppins(
               fontWeight: FontWeight.w800,
               fontSize: 20,
-              color: AppColors.textDark,
+              color: context.inkColor,
             ),
           ),
           const SizedBox(height: 4),
@@ -143,7 +143,7 @@ class _PinPadViewState extends ConsumerState<PinPadView> {
             textAlign: TextAlign.center,
             style: GoogleFonts.inter(
               fontSize: 13,
-              color: AppColors.textMedium,
+              color: context.inkSecondaryColor,
             ),
           ),
           const SizedBox(height: 24),

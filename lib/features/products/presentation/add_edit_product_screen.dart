@@ -150,13 +150,13 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
     final isEditing = widget.product != null;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.scaffoldBg,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.scaffoldBg,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.ink, size: 18),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: context.inkColor, size: 18),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
@@ -165,7 +165,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
             fontWeight: FontWeight.w700,
             fontSize: 18,
             letterSpacing: -0.3,
-            color: AppColors.ink,
+            color: context.inkColor,
           ),
         ),
         actions: [
@@ -199,9 +199,9 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
                     width: 110,
                     height: 110,
                     decoration: BoxDecoration(
-                      color: AppColors.categoryBg(_selectedCategory),
+                      color: AppColors.categoryBg(_selectedCategory, isDark: context.isDarkMode),
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: Colors.white, width: 4),
+                      border: Border.all(color: context.cardBg, width: 4),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.06),
@@ -291,10 +291,12 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: isSelected ? AppColors.primaryLight.withValues(alpha: 0.3) : Colors.white,
+                        color: isSelected
+                            ? AppColors.primaryLight.withValues(alpha: 0.3)
+                            : context.cardBg,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: isSelected ? AppColors.primary : AppColors.borderHairline,
+                          color: isSelected ? AppColors.primary : context.borderColor,
                           width: isSelected ? 1.5 : 1,
                         ),
                       ),
@@ -313,7 +315,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
             TextFormField(
               controller: _nameController,
               textCapitalization: TextCapitalization.words,
-              style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600),
+              style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600, color: context.inkColor),
               decoration: _inputDecoration('e.g. Tusker Lager 500ml', Icons.fastfood_outlined),
               validator: (v) {
                 if (v == null || v.trim().isEmpty) return 'Please enter a product name';
@@ -327,9 +329,9 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.cardBg,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.shade300),
+                border: Border.all(color: context.borderColor),
               ),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
@@ -337,6 +339,8 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
                       ? _selectedCategory
                       : AppCategories.defaultCategoryDbValue,
                   isExpanded: true,
+                  dropdownColor: context.cardBg,
+                  style: GoogleFonts.inter(color: context.inkColor, fontSize: 14, fontWeight: FontWeight.w500),
                   icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primary),
                   items: AppCategories.all
                       .map((cat) => DropdownMenuItem(
@@ -357,7 +361,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
             TextFormField(
               controller: _priceController,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600),
+              style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600, color: context.inkColor),
               decoration: _inputDecoration('e.g. 150', Icons.payments_outlined, prefixText: 'KES '),
               validator: (v) {
                 if (v == null || v.trim().isEmpty) return 'Please enter a price';
@@ -374,7 +378,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
             TextFormField(
               controller: _barcodeController,
               keyboardType: TextInputType.text,
-              style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600),
+              style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600, color: context.inkColor),
               decoration: _inputDecoration(
                 'Scan or enter barcode',
                 Icons.qr_code_2_outlined,
@@ -403,7 +407,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
                       TextFormField(
                         controller: _stockController,
                         keyboardType: TextInputType.number,
-                        style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600),
+                        style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600, color: context.inkColor),
                         decoration: _inputDecoration('e.g. 25', Icons.inventory_2_outlined),
                         validator: (v) {
                           if (v == null || v.trim().isEmpty) return 'Enter stock';
@@ -425,7 +429,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
                       TextFormField(
                         controller: _thresholdController,
                         keyboardType: TextInputType.number,
-                        style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600),
+                        style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600, color: context.inkColor),
                         decoration: _inputDecoration('e.g. 5', Icons.notification_important_outlined),
                         validator: (v) {
                           if (v == null || v.trim().isEmpty) return 'Enter alert qty';
@@ -504,7 +508,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
         style: GoogleFonts.poppins(
           fontWeight: FontWeight.w700,
           fontSize: 13,
-          color: AppColors.textDark,
+          color: context.inkColor,
         ),
       ),
     );
@@ -513,19 +517,21 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
   InputDecoration _inputDecoration(String hint, IconData icon, {String? prefixText, Widget? suffixIcon}) {
     return InputDecoration(
       hintText: hint,
+      hintStyle: GoogleFonts.inter(color: context.inkMutedColor, fontSize: 14),
       prefixText: prefixText,
-      prefixIcon: Icon(icon, color: AppColors.textLight, size: 20),
+      prefixStyle: GoogleFonts.inter(color: context.inkSecondaryColor, fontWeight: FontWeight.w600),
+      prefixIcon: Icon(icon, color: context.inkMutedColor, size: 20),
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: context.cardBg,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.grey.shade300),
+        borderSide: BorderSide(color: context.borderColor),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.grey.shade300),
+        borderSide: BorderSide(color: context.borderColor),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),

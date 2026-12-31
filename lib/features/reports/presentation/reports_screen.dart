@@ -27,9 +27,9 @@ class ReportsScreen extends ConsumerWidget {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        decoration: BoxDecoration(
+          color: ctx.cardBg,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         child: Column(
@@ -149,9 +149,9 @@ class ReportsScreen extends ConsumerWidget {
         : activeRange.label;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.scaffoldBg,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.scaffoldBg,
         elevation: 0,
         scrolledUnderElevation: 0,
         title: Text(
@@ -159,7 +159,7 @@ class ReportsScreen extends ConsumerWidget {
           style: GoogleFonts.inter(
             fontWeight: FontWeight.w700,
             fontSize: 20,
-            color: AppColors.ink,
+            color: context.inkColor,
             letterSpacing: -0.5,
           ),
         ),
@@ -168,7 +168,7 @@ class ReportsScreen extends ConsumerWidget {
             data: (summary) {
               final profit = ref.watch(profitCalculationProvider);
               return IconButton(
-                icon: const Icon(Icons.ios_share_rounded, color: AppColors.ink, size: 20),
+                icon: Icon(Icons.ios_share_rounded, color: context.inkColor, size: 20),
                 tooltip: 'Export Report',
                 onPressed: () => _showExportModal(context, summary, activeRange, periodLabel, profit),
               );
@@ -190,7 +190,7 @@ class ReportsScreen extends ConsumerWidget {
               height: 38,
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                color: const Color(0xFFEBEBF0), // Apple System Gray 5 track
+                color: context.elevatedBg,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: LayoutBuilder(
@@ -252,7 +252,7 @@ class ReportsScreen extends ConsumerWidget {
                             curve: Curves.easeOutCubic,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: isSelected ? Colors.white : Colors.transparent,
+                              color: isSelected ? context.cardBg : Colors.transparent,
                               borderRadius: BorderRadius.circular(9),
                               boxShadow: isSelected
                                   ? [
@@ -276,7 +276,7 @@ class ReportsScreen extends ConsumerWidget {
                                       Icon(
                                         Icons.calendar_today_rounded,
                                         size: 11,
-                                        color: isSelected ? AppColors.ink : AppColors.inkSecondary,
+                                        color: isSelected ? context.inkColor : context.inkSecondaryColor,
                                       ),
                                       const SizedBox(width: 3),
                                     ],
@@ -286,7 +286,7 @@ class ReportsScreen extends ConsumerWidget {
                                       style: GoogleFonts.inter(
                                         fontSize: 12,
                                         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                                        color: isSelected ? AppColors.ink : AppColors.inkSecondary,
+                                        color: isSelected ? context.inkColor : context.inkSecondaryColor,
                                         letterSpacing: -0.2,
                                       ),
                                     ),
@@ -373,7 +373,7 @@ class ReportsScreen extends ConsumerWidget {
                       const SizedBox(height: 16),
 
                       // 4. Payment Distribution Card
-                      _buildPaymentBreakdown(summary),
+                      _buildPaymentBreakdown(context, summary),
 
                       const SizedBox(height: 16),
 
@@ -401,7 +401,7 @@ class ReportsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildPaymentBreakdown(ReportSummary summary) {
+  Widget _buildPaymentBreakdown(BuildContext context, ReportSummary summary) {
     final total = summary.totalRevenue;
     final cashPct = total > 0 ? (summary.cashTotal / total) : 0.0;
     final mpesaPct = total > 0 ? (summary.mpesaTotal / total) : 0.0;
@@ -414,9 +414,9 @@ class ReportsScreen extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderHairline),
+        border: Border.all(color: context.borderColor),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -436,7 +436,7 @@ class ReportsScreen extends ConsumerWidget {
                 style: GoogleFonts.inter(
                   fontWeight: FontWeight.w700,
                   fontSize: 15,
-                  color: AppColors.ink,
+                  color: context.inkColor,
                   letterSpacing: -0.3,
                 ),
               ),
@@ -445,7 +445,7 @@ class ReportsScreen extends ConsumerWidget {
                 style: GoogleFonts.inter(
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
-                  color: AppColors.ink,
+                  color: context.inkColor,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),

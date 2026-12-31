@@ -107,9 +107,9 @@ class _ExpenseSheetState extends ConsumerState<ExpenseSheet> {
         : range.label;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: context.scaffoldBg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom + 20,
@@ -333,22 +333,24 @@ class _ExpenseSheetState extends ConsumerState<ExpenseSheet> {
                 controller: _quickAmountController,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}'))],
+                style: GoogleFonts.inter(color: context.inkColor, fontSize: 14),
                 decoration: InputDecoration(
                   hintText: currentTotal > 0 ? currentTotal.toStringAsFixed(2) : 'e.g. 1500',
+                  hintStyle: GoogleFonts.inter(color: context.inkMutedColor, fontSize: 14),
                   filled: true,
-                  fillColor: AppColors.background,
-                  prefixIcon: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    child: Text('KES', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
+                  fillColor: context.elevatedBg,
+                  prefixIcon: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    child: Text('KES', style: TextStyle(fontWeight: FontWeight.w700, color: context.inkColor)),
                   ),
                   prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.borderHairline),
+                    borderSide: BorderSide(color: context.borderColor),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.borderHairline),
+                    borderSide: BorderSide(color: context.borderColor),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -412,18 +414,21 @@ class _ExpenseSheetState extends ConsumerState<ExpenseSheet> {
               // Title input
               TextField(
                 controller: _titleController,
+                style: GoogleFonts.inter(color: context.inkColor, fontSize: 14),
                 decoration: InputDecoration(
                   labelText: 'Description / Item',
-                  hintText: 'e.g. Milk & Cream Restock',
+                  labelStyle: GoogleFonts.inter(color: context.inkSecondaryColor),
+                  hintText: 'e.g. Bar Stock Restock',
+                  hintStyle: GoogleFonts.inter(color: context.inkMutedColor),
                   filled: true,
-                  fillColor: AppColors.background,
+                  fillColor: context.elevatedBg,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.borderHairline),
+                    borderSide: BorderSide(color: context.borderColor),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.borderHairline),
+                    borderSide: BorderSide(color: context.borderColor),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -438,18 +443,21 @@ class _ExpenseSheetState extends ConsumerState<ExpenseSheet> {
                 controller: _amountController,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}'))],
+                style: GoogleFonts.inter(color: context.inkColor, fontSize: 14),
                 decoration: InputDecoration(
                   labelText: 'Amount (KES)',
+                  labelStyle: GoogleFonts.inter(color: context.inkSecondaryColor),
                   hintText: '0.00',
+                  hintStyle: GoogleFonts.inter(color: context.inkMutedColor),
                   filled: true,
-                  fillColor: AppColors.background,
+                  fillColor: context.elevatedBg,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.borderHairline),
+                    borderSide: BorderSide(color: context.borderColor),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.borderHairline),
+                    borderSide: BorderSide(color: context.borderColor),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),

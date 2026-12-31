@@ -32,9 +32,9 @@ class OrderCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: context.borderColor),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -85,7 +85,7 @@ class OrderCard extends StatelessWidget {
                                   style: GoogleFonts.inter(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 15,
-                                    color: AppColors.ink,
+                                    color: context.inkColor,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -94,7 +94,7 @@ class OrderCard extends StatelessWidget {
                                   '$formattedDate • $formattedTime',
                                   style: GoogleFonts.inter(
                                     fontSize: 12,
-                                    color: AppColors.inkSecondary,
+                                    color: context.inkSecondaryColor,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,

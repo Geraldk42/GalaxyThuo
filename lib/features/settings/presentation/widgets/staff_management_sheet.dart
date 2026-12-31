@@ -356,32 +356,46 @@ class _AddStaffDialogState extends ConsumerState<_AddStaffDialog> {
           children: [
             Text(
               'Enter staff profile name and assigned 4-digit PIN.',
-              style: GoogleFonts.inter(fontSize: 12, color: AppColors.textMedium),
+              style: GoogleFonts.inter(fontSize: 12, color: context.inkSecondaryColor),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: _nameController,
+              style: GoogleFonts.inter(color: context.inkColor, fontSize: 14),
               decoration: InputDecoration(
                 labelText: 'Full Name',
+                labelStyle: GoogleFonts.inter(color: context.inkSecondaryColor),
                 hintText: 'e.g. Mary Wanjiku',
+                hintStyle: GoogleFonts.inter(color: context.inkMutedColor),
                 filled: true,
-                fillColor: AppColors.background,
+                fillColor: context.elevatedBg,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: BorderSide(color: context.borderColor),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: context.borderColor),
                 ),
               ),
             ),
             const SizedBox(height: 14),
             DropdownButtonFormField<StaffRole>(
               initialValue: _selectedRole,
+              dropdownColor: context.cardBg,
+              style: GoogleFonts.inter(color: context.inkColor, fontSize: 14),
               decoration: InputDecoration(
                 labelText: 'Assigned Role',
+                labelStyle: GoogleFonts.inter(color: context.inkSecondaryColor),
                 filled: true,
-                fillColor: AppColors.background,
+                fillColor: context.elevatedBg,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: BorderSide(color: context.borderColor),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: context.borderColor),
                 ),
               ),
               items: const [
@@ -404,15 +418,22 @@ class _AddStaffDialogState extends ConsumerState<_AddStaffDialog> {
               obscureText: true,
               keyboardType: TextInputType.number,
               maxLength: 4,
+              style: GoogleFonts.inter(color: context.inkColor, fontSize: 14),
               decoration: InputDecoration(
                 labelText: '4-Digit Login PIN',
+                labelStyle: GoogleFonts.inter(color: context.inkSecondaryColor),
                 hintText: 'e.g. 5678',
+                hintStyle: GoogleFonts.inter(color: context.inkMutedColor),
                 counterText: '',
                 filled: true,
-                fillColor: AppColors.background,
+                fillColor: context.elevatedBg,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: BorderSide(color: context.borderColor),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: context.borderColor),
                 ),
               ),
             ),

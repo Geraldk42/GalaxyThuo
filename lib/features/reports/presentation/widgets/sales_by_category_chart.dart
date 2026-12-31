@@ -25,9 +25,9 @@ class SalesByCategoryChart extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderHairline),
+        border: Border.all(color: context.borderColor),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -47,23 +47,23 @@ class SalesByCategoryChart extends StatelessWidget {
                 style: GoogleFonts.inter(
                   fontWeight: FontWeight.w700,
                   fontSize: 15,
-                  color: AppColors.ink,
+                  color: context.inkColor,
                   letterSpacing: -0.3,
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.background,
+                  color: context.scaffoldBg,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: AppColors.borderHairline),
+                  border: Border.all(color: context.borderColor),
                 ),
                 child: Text(
                   'KES',
                   style: GoogleFonts.inter(
                     fontWeight: FontWeight.w700,
                     fontSize: 11,
-                    color: AppColors.inkSecondary,
+                    color: context.inkSecondaryColor,
                   ),
                 ),
               ),
@@ -145,7 +145,7 @@ class SalesByCategoryChart extends StatelessWidget {
                             style: GoogleFonts.inter(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.inkSecondary,
+                              color: context.inkSecondaryColor,
                             ),
                           ),
                         );
@@ -157,8 +157,8 @@ class SalesByCategoryChart extends StatelessWidget {
                   show: true,
                   drawVerticalLine: false,
                   horizontalInterval: maxY / 4,
-                  getDrawingHorizontalLine: (value) => const FlLine(
-                    color: Color(0xFFF2F2F7),
+                  getDrawingHorizontalLine: (value) => FlLine(
+                    color: context.subtleBorderColor,
                     strokeWidth: 1,
                   ),
                 ),
@@ -177,7 +177,7 @@ class SalesByCategoryChart extends StatelessWidget {
                         backDrawRodData: BackgroundBarChartRodData(
                           show: true,
                           toY: maxY,
-                          color: const Color(0xFFF5F5F7),
+                          color: context.scaffoldBg,
                         ),
                       ),
                     ],
@@ -204,14 +204,14 @@ class SalesByCategoryChart extends StatelessWidget {
                   const SizedBox(width: 5),
                   Text(
                     '${cat.label}: ',
-                    style: GoogleFonts.inter(fontSize: 11, color: AppColors.inkSecondary, fontWeight: FontWeight.w500),
+                    style: GoogleFonts.inter(fontSize: 11, color: context.inkSecondaryColor, fontWeight: FontWeight.w500),
                   ),
                   Text(
                     formatPrice(val),
                     style: GoogleFonts.inter(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.ink,
+                      color: context.inkColor,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),

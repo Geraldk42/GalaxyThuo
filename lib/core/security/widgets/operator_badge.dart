@@ -25,13 +25,13 @@ class OperatorBadge extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
           decoration: BoxDecoration(
             color: isOwner
-                ? AppColors.blushCard
-                : Colors.white,
+                ? context.accentTintBg
+                : context.cardBg,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: isOwner
                   ? AppColors.primary.withValues(alpha: 0.25)
-                  : AppColors.borderHairline,
+                  : context.borderColor,
               width: 1,
             ),
           ),
@@ -41,7 +41,7 @@ class OperatorBadge extends ConsumerWidget {
               Icon(
                 isOwner ? Icons.storefront_rounded : Icons.badge_outlined,
                 size: 14,
-                color: isOwner ? AppColors.primary : AppColors.inkSecondary,
+                color: isOwner ? AppColors.primary : context.inkSecondaryColor,
               ),
               const SizedBox(width: 5),
               ConstrainedBox(
@@ -53,7 +53,7 @@ class OperatorBadge extends ConsumerWidget {
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: isOwner ? AppColors.primary : AppColors.ink,
+                    color: isOwner ? AppColors.primary : context.inkColor,
                   ),
                 ),
               ),
@@ -61,7 +61,7 @@ class OperatorBadge extends ConsumerWidget {
               Icon(
                 Icons.arrow_drop_down_rounded,
                 size: 16,
-                color: isOwner ? AppColors.primary : AppColors.inkSecondary,
+                color: isOwner ? AppColors.primary : context.inkSecondaryColor,
               ),
             ],
           ),

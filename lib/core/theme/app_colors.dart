@@ -24,11 +24,11 @@ abstract class AppColors {
   static const Color blushCard    = accentTint;        // Backward-compatible alias
   static const Color surfaceMuted = Color(0xFFF1EFEA); // Warm Grouped Inset
 
-  // ── Dark Mode Backgrounds & Canvas ────────────────────────────────────────
-  static const Color darkBackground      = Color(0xFF121212); // Deep Charcoal Canvas
-  static const Color darkSurface         = Color(0xFF1C1917); // Warm Charcoal Card
-  static const Color darkSurfaceElevated = Color(0xFF292524); // Elevated Bar Surface
-  static const Color darkAccentTint      = Color(0xFF2D2212); // Warm Amber Dark Tint
+  // ── Dark Mode Backgrounds & Canvas (Subtle Zinc-Charcoal) ─────────────────
+  static const Color darkBackground      = Color(0xFF18181B); // Soft Charcoal Canvas
+  static const Color darkSurface         = Color(0xFF222226); // Subtle Lifted Card
+  static const Color darkSurfaceElevated = Color(0xFF2A2A2F); // Soft Input / Grouped Fill
+  static const Color darkAccentTint      = Color(0xFF2A241B); // Muted Warm Amber Tint
 
   // ── Typography Neutrals (Light) ───────────────────────────────────────────
   static const Color ink          = Color(0xFF1C1917); // Warm Deep Charcoal
@@ -36,10 +36,10 @@ abstract class AppColors {
   static const Color inkMuted     = Color(0xFF78716C); // Muted Stone Tertiary
   static const Color inkTertiary  = inkMuted;
 
-  // ── Typography Neutrals (Dark) ────────────────────────────────────────────
-  static const Color darkInk          = Color(0xFFF5F5F4); // Warm Off-White
-  static const Color darkInkSecondary = Color(0xFFA8A29E); // Warm Stone Grey
-  static const Color darkInkMuted     = Color(0xFF78716C);
+  // ── Typography Neutrals (Dark — Soft, Low-Glare Contrast) ─────────────────
+  static const Color darkInk          = Color(0xFFE4E4E7); // Soft Off-White
+  static const Color darkInkSecondary = Color(0xFFA1A1AA); // Muted Zinc Grey
+  static const Color darkInkMuted     = Color(0xFF71717A); // Subtle Placeholder Grey
 
   // Legacy Semantic Aliases
   static const Color textDark   = ink;
@@ -49,7 +49,7 @@ abstract class AppColors {
   // ── Hairline Borders ──────────────────────────────────────────────────────
   static const Color borderHairline       = Color(0xFFE7E5E4);
   static const Color borderHairlineSubtle = Color(0xFFF5F5F4);
-  static const Color darkBorderHairline   = Color(0xFF292524);
+  static const Color darkBorderHairline   = Color(0xFF323238);
 
   // ── Status & Feedback ─────────────────────────────────────────────────────
   static const Color success = Color(0xFF10B981); // Emerald Green
@@ -68,4 +68,18 @@ abstract class AppColors {
 
   static String categoryEmoji(String category) =>
       AppCategories.emojiFor(category);
+}
+
+/// Theme-aware color helpers for clean Light & Dark mode support.
+extension AppThemeColors on BuildContext {
+  bool get isDarkMode => Theme.of(this).brightness == Brightness.dark;
+  Color get scaffoldBg => isDarkMode ? AppColors.darkBackground : AppColors.background;
+  Color get cardBg => isDarkMode ? AppColors.darkSurface : AppColors.cardWhite;
+  Color get elevatedBg => isDarkMode ? AppColors.darkSurfaceElevated : AppColors.surfaceMuted;
+  Color get accentTintBg => isDarkMode ? AppColors.darkAccentTint : AppColors.accentTint;
+  Color get inkColor => isDarkMode ? AppColors.darkInk : AppColors.ink;
+  Color get inkSecondaryColor => isDarkMode ? AppColors.darkInkSecondary : AppColors.inkSecondary;
+  Color get inkMutedColor => isDarkMode ? AppColors.darkInkMuted : AppColors.inkMuted;
+  Color get borderColor => isDarkMode ? AppColors.darkBorderHairline : AppColors.borderHairline;
+  Color get subtleBorderColor => isDarkMode ? AppColors.darkBorderHairline : AppColors.borderHairlineSubtle;
 }

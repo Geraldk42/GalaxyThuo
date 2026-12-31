@@ -41,9 +41,9 @@ class ProfitCalculatorCard extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderHairline, width: 1),
+        border: Border.all(color: context.borderColor, width: 1),
         boxShadow: const [
           BoxShadow(
             color: AppColors.cardShadow,
@@ -61,8 +61,8 @@ class ProfitCalculatorCard extends ConsumerWidget {
               Container(
                 width: 38,
                 height: 38,
-                decoration: const BoxDecoration(
-                  color: AppColors.blushCard,
+                decoration: BoxDecoration(
+                  color: context.accentTintBg,
                   shape: BoxShape.circle,
                 ),
                 child: const Center(
@@ -83,7 +83,7 @@ class ProfitCalculatorCard extends ConsumerWidget {
                       style: GoogleFonts.inter(
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
-                        color: AppColors.ink,
+                        color: context.inkColor,
                         letterSpacing: -0.3,
                       ),
                     ),
@@ -91,7 +91,7 @@ class ProfitCalculatorCard extends ConsumerWidget {
                       '$periodLabel Performance',
                       style: GoogleFonts.inter(
                         fontSize: 11,
-                        color: AppColors.inkSecondary,
+                        color: context.inkSecondaryColor,
                       ),
                     ),
                   ],
@@ -103,9 +103,9 @@ class ProfitCalculatorCard extends ConsumerWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: AppColors.background,
+                    color: context.elevatedBg,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.borderHairline),
+                    border: Border.all(color: context.borderColor),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,

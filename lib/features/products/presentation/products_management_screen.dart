@@ -41,13 +41,13 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
     final controller = ref.read(productManagementControllerProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.scaffoldBg,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.scaffoldBg,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.ink, size: 18),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: context.inkColor, size: 18),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
@@ -56,7 +56,7 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
             fontWeight: FontWeight.w700,
             fontSize: 18,
             letterSpacing: -0.3,
-            color: AppColors.ink,
+            color: context.inkColor,
           ),
         ),
       ),
@@ -79,7 +79,7 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
         children: [
           // Search & Filters Header
           Container(
-            color: AppColors.background,
+            color: context.scaffoldBg,
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: Column(
               children: [
@@ -87,18 +87,18 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
                 Container(
                   height: 46,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.cardBg,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.borderHairline),
+                    border: Border.all(color: context.borderColor),
                     boxShadow: const [
                       BoxShadow(color: AppColors.cardShadow, blurRadius: 4, offset: Offset(0, 1)),
                     ],
                   ),
                   child: Row(
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.only(left: 12, right: 8),
-                        child: Icon(Icons.search_rounded, size: 20, color: AppColors.inkTertiary),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 12, right: 8),
+                        child: Icon(Icons.search_rounded, size: 20, color: context.inkMutedColor),
                       ),
                       Expanded(
                         child: TextField(
@@ -108,10 +108,10 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
                             ref.read(manageSearchQueryProvider.notifier).state = val;
                             setState(() {});
                           },
-                          style: GoogleFonts.inter(fontSize: 14, color: AppColors.ink, fontWeight: FontWeight.w500),
+                          style: GoogleFonts.inter(fontSize: 14, color: context.inkColor, fontWeight: FontWeight.w500),
                           decoration: InputDecoration(
                             hintText: 'Search products by name...',
-                            hintStyle: GoogleFonts.inter(fontSize: 13.5, color: AppColors.inkTertiary, fontWeight: FontWeight.w400),
+                            hintStyle: GoogleFonts.inter(fontSize: 13.5, color: context.inkMutedColor, fontWeight: FontWeight.w400),
                             border: InputBorder.none,
                             isDense: true,
                             contentPadding: EdgeInsets.zero,
@@ -170,10 +170,10 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
                                   curve: Curves.easeInOut,
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
-                                    color: isSelected ? AppColors.primary : Colors.white,
+                                    color: isSelected ? AppColors.primary : context.cardBg,
                                     borderRadius: BorderRadius.circular(18),
                                     border: Border.all(
-                                      color: isSelected ? AppColors.primary : AppColors.borderHairline,
+                                      color: isSelected ? AppColors.primary : context.borderColor,
                                       width: 1,
                                     ),
                                     boxShadow: isSelected
@@ -362,10 +362,10 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
   ) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: item.isActive ? AppColors.borderHairline : const Color(0xFFFCA5A5),
+          color: item.isActive ? context.borderColor : const Color(0xFFFCA5A5),
           width: 1,
         ),
         boxShadow: const [
@@ -402,9 +402,9 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: AppColors.categoryBg(item.category),
+                        color: AppColors.categoryBg(item.category, isDark: context.isDarkMode),
                         borderRadius: BorderRadius.circular(11),
-                        border: Border.all(color: AppColors.borderHairlineSubtle),
+                        border: Border.all(color: context.subtleBorderColor),
                       ),
                       child: Center(
                         child: Text(
@@ -671,8 +671,8 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
                     fontWeight: FontWeight.w700,
                     color: AppColors.primary,
                   ),
-                  backgroundColor: AppColors.blushCard,
-                  side: const BorderSide(color: AppColors.borderHairline),
+                  backgroundColor: ctx.accentTintBg,
+                  side: BorderSide(color: ctx.borderColor),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   onPressed: () {
                     textController.text = qty.toString();
@@ -684,13 +684,19 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
             TextField(
               controller: textController,
               keyboardType: TextInputType.number,
+              style: GoogleFonts.inter(color: ctx.inkColor, fontSize: 14),
               decoration: InputDecoration(
                 labelText: 'Quantity to add',
+                labelStyle: GoogleFonts.inter(color: ctx.inkSecondaryColor),
                 filled: true,
-                fillColor: AppColors.background,
+                fillColor: ctx.elevatedBg,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.borderHairline),
+                  borderSide: BorderSide(color: ctx.borderColor),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: ctx.borderColor),
                 ),
               ),
             ),
@@ -699,7 +705,7 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Cancel', style: GoogleFonts.inter(color: AppColors.inkSecondary)),
+            child: Text('Cancel', style: GoogleFonts.inter(color: ctx.inkSecondaryColor)),
           ),
           ElevatedButton(
             onPressed: () {

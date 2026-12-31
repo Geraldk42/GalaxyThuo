@@ -65,17 +65,17 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     if (_success) return _SuccessOverlay();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.scaffoldBg,
       appBar: AppBar(
         title: Text(
           'Review Order',
-          style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 18, letterSpacing: -0.3, color: AppColors.ink),
+          style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 18, letterSpacing: -0.3, color: context.inkColor),
         ),
-        backgroundColor: AppColors.background,
+        backgroundColor: context.scaffoldBg,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.ink, size: 18),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: context.inkColor, size: 18),
           onPressed: () => context.pop(),
         ),
         actions: [
@@ -96,9 +96,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
                   decoration: BoxDecoration(
-                    color: AppColors.blushCard,
+                    color: context.accentTintBg,
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: const Color(0xFFFBCFE8)),
+                    border: Border.all(color: context.borderColor),
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -108,22 +108,22 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         height: 56,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: context.cardBg,
                           shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFFFBCFE8)),
+                          border: Border.all(color: context.borderColor),
                         ),
                         child: const Icon(Icons.shopping_bag_outlined, size: 28, color: AppColors.primary),
                       ),
                       const SizedBox(height: 16),
                       Text(
                         'Your cart is empty',
-                        style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: AppColors.ink, fontSize: 17, letterSpacing: -0.3),
+                        style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: context.inkColor, fontSize: 17, letterSpacing: -0.3),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         'Add food, drinks, or cocktails to begin checkout.',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.inter(fontSize: 13, color: AppColors.inkSecondary),
+                        style: GoogleFonts.inter(fontSize: 13, color: context.inkSecondaryColor),
                       ),
                       const SizedBox(height: 20),
                       FilledButton.icon(
@@ -168,20 +168,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         maxLength: 50,
                         buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
                         textAlignVertical: TextAlignVertical.center,
-                        style: GoogleFonts.inter(fontSize: 14, color: AppColors.ink),
+                        style: GoogleFonts.inter(fontSize: 14, color: context.inkColor),
                         decoration: InputDecoration(
                           hintText: 'Customer name (optional)',
-                          prefixIcon: const Icon(Icons.person_outline_rounded, color: AppColors.inkMuted, size: 20),
+                          hintStyle: GoogleFonts.inter(fontSize: 14, color: context.inkMutedColor),
+                          prefixIcon: Icon(Icons.person_outline_rounded, color: context.inkMutedColor, size: 20),
                           filled: true,
-                          fillColor: Colors.white,
+                          fillColor: context.cardBg,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: AppColors.borderHairline),
+                            borderSide: BorderSide(color: context.borderColor),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: AppColors.borderHairline),
+                            borderSide: BorderSide(color: context.borderColor),
                           ),
                         ),
                       ),
@@ -244,9 +245,9 @@ class _CartItemRow extends ConsumerWidget {
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.borderHairline),
+          border: Border.all(color: context.borderColor),
           boxShadow: const [
             BoxShadow(color: AppColors.cardShadow, blurRadius: 4, offset: Offset(0, 1)),
           ],
@@ -257,9 +258,9 @@ class _CartItemRow extends ConsumerWidget {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: AppColors.blushCard,
+                color: context.accentTintBg,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.borderHairlineSubtle),
+                border: Border.all(color: context.subtleBorderColor),
               ),
               child: Center(
                 child: Text(
@@ -275,7 +276,7 @@ class _CartItemRow extends ConsumerWidget {
                 children: [
                   Text(
                     item.productName,
-                    style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 14, letterSpacing: -0.2, color: AppColors.ink),
+                    style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 14, letterSpacing: -0.2, color: context.inkColor),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -283,7 +284,7 @@ class _CartItemRow extends ConsumerWidget {
                     style: GoogleFonts.inter(
                       fontSize: 12,
                       fontFeatures: [const FontFeature.tabularFigures()],
-                      color: AppColors.inkSecondary,
+                      color: context.inkSecondaryColor,
                     ),
                   ),
                 ],
@@ -308,7 +309,7 @@ class _CartItemRow extends ConsumerWidget {
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
                         fontFeatures: [const FontFeature.tabularFigures()],
-                        color: AppColors.ink,
+                        color: context.inkColor,
                       ),
                     ),
                   ),
@@ -339,7 +340,7 @@ class _CartItemRow extends ConsumerWidget {
                 fontWeight: FontWeight.w700,
                 fontSize: 14,
                 fontFeatures: [const FontFeature.tabularFigures()],
-                color: AppColors.ink,
+                color: context.inkColor,
               ),
             ),
           ],
@@ -364,11 +365,11 @@ class _StepBtn extends StatelessWidget {
         width: 28,
         height: 28,
         decoration: BoxDecoration(
-          color: AppColors.background,
+          color: context.scaffoldBg,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppColors.borderHairline),
+          border: Border.all(color: context.borderColor),
         ),
-        child: Icon(icon, color: AppColors.ink, size: 15),
+        child: Icon(icon, color: context.inkColor, size: 15),
       ),
     ),
   );
@@ -392,28 +393,28 @@ class _OrderTotals extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderHairline),
+        border: Border.all(color: context.borderColor),
         boxShadow: const [
           BoxShadow(color: AppColors.cardShadow, blurRadius: 6, offset: Offset(0, 1)),
         ],
       ),
       child: Column(
         children: [
-          _rowItem('Subtotal', formatPrice(subtotal), bold: false),
+          _rowItem(context, 'Subtotal', formatPrice(subtotal), bold: false),
           if (isTaxEnabled && tax > 0) ...[
             const SizedBox(height: 8),
-            _rowItem('VAT ($rateLabel%)', formatPrice(tax), bold: false),
+            _rowItem(context, 'VAT ($rateLabel%)', formatPrice(tax), bold: false),
           ],
-          const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, color: AppColors.borderHairlineSubtle)),
-          _rowItem('Total', formatPrice(total), bold: true, color: AppColors.primary),
+          Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, color: context.subtleBorderColor)),
+          _rowItem(context, 'Total', formatPrice(total), bold: true, color: AppColors.primary),
         ],
       ),
     );
   }
 
-  Widget _rowItem(String label, String value, {bool bold = false, Color? color}) => Row(
+  Widget _rowItem(BuildContext context, String label, String value, {bool bold = false, Color? color}) => Row(
     mainAxisAlignment: MainAxisAlignment.spaceBetween,
     children: [
       Text(
@@ -421,7 +422,7 @@ class _OrderTotals extends StatelessWidget {
         style: GoogleFonts.inter(
           fontSize: bold ? 15 : 13,
           fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
-          color: bold ? AppColors.ink : AppColors.inkSecondary,
+          color: bold ? context.inkColor : context.inkSecondaryColor,
         ),
       ),
       Text(
@@ -430,7 +431,7 @@ class _OrderTotals extends StatelessWidget {
           fontSize: bold ? 18 : 14,
           fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
           fontFeatures: [const FontFeature.tabularFigures()],
-          color: color ?? AppColors.ink,
+          color: color ?? context.inkColor,
         ),
       ),
     ],
@@ -462,7 +463,7 @@ class _PaymentSelector extends StatelessWidget {
       children: [
         Text(
           'Payment Method',
-          style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 14, letterSpacing: -0.2, color: AppColors.ink),
+          style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 14, letterSpacing: -0.2, color: context.inkColor),
         ),
         const SizedBox(height: 10),
         Row(
@@ -476,10 +477,10 @@ class _PaymentSelector extends StatelessWidget {
                   margin: EdgeInsets.only(right: m != methods.last ? 8 : 0),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   decoration: BoxDecoration(
-                    color: isSel ? AppColors.blushCard : Colors.white,
+                    color: isSel ? context.accentTintBg : context.cardBg,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: isSel ? AppColors.primary : AppColors.borderHairline,
+                      color: isSel ? AppColors.primary : context.borderColor,
                       width: isSel ? 1.5 : 1,
                     ),
                     boxShadow: const [
@@ -491,7 +492,7 @@ class _PaymentSelector extends StatelessWidget {
                       Icon(
                         _iconForMethod(m),
                         size: 22,
-                        color: isSel ? AppColors.primary : AppColors.inkSecondary,
+                        color: isSel ? AppColors.primary : context.inkSecondaryColor,
                       ),
                       const SizedBox(height: 5),
                       Text(
@@ -499,7 +500,7 @@ class _PaymentSelector extends StatelessWidget {
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                          color: isSel ? AppColors.primary : AppColors.inkSecondary,
+                          color: isSel ? AppColors.primary : context.inkSecondaryColor,
                         ),
                       ),
                     ],
@@ -519,7 +520,7 @@ class _SuccessOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.scaffoldBg,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -536,12 +537,12 @@ class _SuccessOverlay extends StatelessWidget {
             const SizedBox(height: 20),
             Text(
               'Sale Complete',
-              style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: AppColors.ink),
+              style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: context.inkColor),
             ),
             const SizedBox(height: 6),
             Text(
               'Order recorded and ready for sync',
-              style: GoogleFonts.inter(fontSize: 14, color: AppColors.inkSecondary),
+              style: GoogleFonts.inter(fontSize: 14, color: context.inkSecondaryColor),
             ),
           ],
         ),

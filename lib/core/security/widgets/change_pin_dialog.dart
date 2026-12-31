@@ -138,17 +138,31 @@ class _ChangePinDialogState extends ConsumerState<ChangePinDialog> {
       keyboardType: TextInputType.number,
       maxLength: 4,
       textAlignVertical: TextAlignVertical.center,
-      style: GoogleFonts.poppins(fontSize: 16, letterSpacing: 8, fontWeight: FontWeight.w700),
+      style: GoogleFonts.poppins(
+        fontSize: 16,
+        letterSpacing: 8,
+        fontWeight: FontWeight.w700,
+        color: context.inkColor,
+      ),
       decoration: InputDecoration(
         counterText: '',
         hintText: hint,
-        hintStyle: GoogleFonts.inter(fontSize: 12, letterSpacing: 0, fontWeight: FontWeight.normal),
+        hintStyle: GoogleFonts.inter(
+          fontSize: 12,
+          letterSpacing: 0,
+          fontWeight: FontWeight.normal,
+          color: context.inkMutedColor,
+        ),
         filled: true,
-        fillColor: AppColors.background,
+        fillColor: context.elevatedBg,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderSide: BorderSide(color: context.borderColor),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: context.borderColor),
         ),
       ),
     );
