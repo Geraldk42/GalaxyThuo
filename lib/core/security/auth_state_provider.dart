@@ -110,6 +110,31 @@ class StaffDirectoryNotifier extends StateNotifier<List<StaffMember>> {
     unawaited(_pushStaffMember(updated));
   }
 
+  Future<void> updateStaffDetails({
+    required String staffId,
+    required String name,
+    StaffRole? role,
+    String? shopId,
+    bool updateShop = false,
+  }) async {
+    final idx = state.indexWhere((s) => s.id == staffId);
+    if (idx < 0) return;
+
+    final current = state[idx];
+    final updated = current.copyWith(
+      name: name.trim().isEmpty ? current.name : name.trim(),
+      role: role ?? current.role,
+      shopId: updateShop ? shopId : current.shopId,
+      clearShopId: updateShop && shopId == null,
+    );
+    state = [
+      for (int i = 0; i < state.length; i++)
+        if (i == idx) updated else state[i],
+    ];
+    await _saveStaff(state);
+    unawaited(_pushStaffMember(updated));
+  }
+
   Future<bool> updateStaffPin({
     required String staffId,
     required String newPin,
@@ -265,14 +290,23 @@ class CurrentStaffNotifier extends StateNotifier<StaffMember> {
 
   CurrentStaffNotifier(this._ref, StaffMember initial) : super(initial);
 
-  /// Authenticate and switch to a staff member using their 4-digit PIN
+  /// Authenticate and switch to a staff member using their 4-digit PIN.
+  /// Cashiers can only log in when the device's active shop matches their assigned shop.
   Future<bool> switchStaff({
     required String staffId,
     required String pin,
+    String? activeShopId,
   }) async {
     final staffList = _ref.read(staffDirectoryProvider);
     final target = staffList.where((s) => s.id == staffId && s.isActive).firstOrNull;
     if (target == null) return false;
+
+    if (target.isCashier && activeShopId != null) {
+      final assignedShop = target.shopId ?? 'shop-main';
+      if (assignedShop != activeShopId) {
+        return false;
+      }
+    }
 
     final computedHash = PinService.hashPin(pin.trim(), target.pinSalt);
     if (computedHash == target.pinHash) {

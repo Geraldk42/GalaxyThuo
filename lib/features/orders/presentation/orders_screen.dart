@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/providers/multi_shop_provider.dart';
+import '../../../core/security/auth_state_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../data/providers/orders_provider.dart';
@@ -153,6 +155,43 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                 }).toList(),
               ),
             ),
+          ),
+          // Shop Filter Row (Store Owner with multiple shops)
+          Builder(
+            builder: (context) {
+              final isOwner = ref.watch(isOwnerProvider);
+              final shops = ref.watch(shopsProvider).value ?? [];
+              if (!isOwner || shops.length <= 1) return const SizedBox.shrink();
+              final selectedShop = ref.watch(orderShopFilterProvider);
+              return Container(
+                color: context.cardBg,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                height: 38,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: const Text('All Shops'),
+                        selected: selectedShop == null,
+                        onSelected: (_) => ref.read(orderShopFilterProvider.notifier).state = null,
+                        selectedColor: AppColors.primary.withValues(alpha: 0.16),
+                      ),
+                    ),
+                    ...shops.map((s) => Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ChoiceChip(
+                            label: Text(s.name),
+                            selected: selectedShop == s.id,
+                            onSelected: (_) => ref.read(orderShopFilterProvider.notifier).state = s.id,
+                            selectedColor: AppColors.primary.withValues(alpha: 0.16),
+                          ),
+                        )),
+                  ],
+                ),
+              );
+            },
           ),
 
           // Orders tab view

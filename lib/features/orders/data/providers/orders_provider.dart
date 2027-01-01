@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/providers/multi_shop_provider.dart';
 import '../../../../core/security/auth_state_provider.dart';
 import '../../../sell/data/providers/database_provider.dart';
 
@@ -18,6 +19,9 @@ extension OrderPaymentFilterExt on OrderPaymentFilter {
 final orderPaymentFilterProvider = StateProvider<OrderPaymentFilter>((ref) {
   return OrderPaymentFilter.all;
 });
+
+/// Active shop filter for Store Owner (`null` = All Shops)
+final orderShopFilterProvider = StateProvider<String?>((ref) => null);
 
 /// Reactive stream of today's orders (scoped to current cashier if not owner)
 final todayOrdersProvider = StreamProvider<List<Order>>((ref) {
@@ -59,24 +63,40 @@ final orderItemsProvider =
   return db.orderDao.watchItemsFor(orderId);
 });
 
-/// Today's orders filtered by active payment method
+/// Today's orders filtered by active payment method & shop (for Owner)
 final filteredTodayOrdersProvider = Provider<AsyncValue<List<Order>>>((ref) {
   final ordersAsync = ref.watch(todayOrdersProvider);
   final filter = ref.watch(orderPaymentFilterProvider);
+  final shopFilter = ref.watch(orderShopFilterProvider);
+  final isOwner = ref.watch(isOwnerProvider);
+  final shopMap = ref.watch(orderShopMapProvider).value ?? {};
 
   return ordersAsync.whenData((orders) {
-    if (filter == OrderPaymentFilter.all) return orders;
-    return orders.where((o) => o.paymentMethod == filter.name).toList();
+    return orders.where((o) {
+      final matchesPay = filter == OrderPaymentFilter.all || o.paymentMethod == filter.name;
+      final matchesShop = !isOwner ||
+          shopFilter == null ||
+          (shopMap[o.id]?.shopId ?? 'shop-main') == shopFilter;
+      return matchesPay && matchesShop;
+    }).toList();
   });
 });
 
-/// All orders filtered by active payment method
+/// All orders filtered by active payment method & shop (for Owner)
 final filteredAllOrdersProvider = Provider<AsyncValue<List<Order>>>((ref) {
   final ordersAsync = ref.watch(allOrdersProvider);
   final filter = ref.watch(orderPaymentFilterProvider);
+  final shopFilter = ref.watch(orderShopFilterProvider);
+  final isOwner = ref.watch(isOwnerProvider);
+  final shopMap = ref.watch(orderShopMapProvider).value ?? {};
 
   return ordersAsync.whenData((orders) {
-    if (filter == OrderPaymentFilter.all) return orders;
-    return orders.where((o) => o.paymentMethod == filter.name).toList();
+    return orders.where((o) {
+      final matchesPay = filter == OrderPaymentFilter.all || o.paymentMethod == filter.name;
+      final matchesShop = !isOwner ||
+          shopFilter == null ||
+          (shopMap[o.id]?.shopId ?? 'shop-main') == shopFilter;
+      return matchesPay && matchesShop;
+    }).toList();
   });
 });

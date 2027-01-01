@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../features/onboarding/presentation/tutorial_sheet.dart';
+import '../../database/multi_shop_dao.dart';
+import '../../providers/multi_shop_provider.dart';
 import '../../theme/app_colors.dart';
 import '../auth_state_provider.dart';
 import 'pin_pad_view.dart';
@@ -95,6 +97,9 @@ class _StaffSwitchModalState extends ConsumerState<StaffSwitchModal> {
   Widget build(BuildContext context) {
     final allStaff = ref.watch(staffDirectoryProvider).where((s) => s.isActive).toList();
     final current = ref.watch(currentStaffProvider);
+    final activeShopId = ref.watch(activeShopIdProvider);
+    final shops = ref.watch(shopsProvider).value ?? [];
+    final activeShopName = shops.where((s) => s.id == activeShopId).firstOrNull?.name ?? 'Main Shop';
 
     // If a staff member was chosen, show the PIN pad for verification
     final staff = _selectedStaff;
@@ -110,6 +115,7 @@ class _StaffSwitchModalState extends ConsumerState<StaffSwitchModal> {
           final success = await ref.read(currentStaffProvider.notifier).switchStaff(
                 staffId: staff.id,
                 pin: enteredPin,
+                activeShopId: activeShopId,
               );
           return success;
         },
@@ -207,90 +213,116 @@ class _StaffSwitchModalState extends ConsumerState<StaffSwitchModal> {
               itemBuilder: (context, index) {
                 final staff = allStaff[index];
                 final isCurrent = staff.id == current.id;
+                final assignedShopId = staff.shopId ?? MultiShopDao.mainShopId;
+                final assignedShopName = shops
+                        .where((s) => s.id == assignedShopId)
+                        .firstOrNull
+                        ?.name ??
+                    'Main Shop';
+                final isAllowedHere = staff.isOwner || assignedShopId == activeShopId;
 
-                return InkWell(
-                  onTap: () {
-                    if (isCurrent) {
-                      Navigator.of(context).pop();
-                    } else {
-                      setState(() => _selectedStaff = staff);
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    decoration: BoxDecoration(
-                      color: isCurrent
-                          ? AppColors.primaryLight.withValues(alpha: 0.12)
-                          : Colors.grey.shade50,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
+                return Opacity(
+                  opacity: isAllowedHere ? 1.0 : 0.55,
+                  child: InkWell(
+                    onTap: () {
+                      if (isCurrent) {
+                        Navigator.of(context).pop();
+                      } else if (!isAllowedHere) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              '${staff.name} is assigned to $assignedShopName, not $activeShopName.',
+                            ),
+                            backgroundColor: AppColors.error,
+                          ),
+                        );
+                      } else {
+                        setState(() => _selectedStaff = staff);
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      decoration: BoxDecoration(
                         color: isCurrent
-                            ? AppColors.primary
-                            : Colors.grey.shade200,
-                        width: isCurrent ? 1.5 : 1,
+                            ? AppColors.primaryLight.withValues(alpha: 0.12)
+                            : Colors.grey.shade50,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: isCurrent
+                              ? AppColors.primary
+                              : Colors.grey.shade200,
+                          width: isCurrent ? 1.5 : 1,
+                        ),
                       ),
-                    ),
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 20,
-                          backgroundColor: staff.isOwner
-                              ? AppColors.primary.withValues(alpha: 0.12)
-                              : Colors.grey.shade100,
-                          child: Icon(
-                            staff.isOwner ? Icons.storefront_rounded : Icons.badge_outlined,
-                            size: 20,
-                            color: staff.isOwner ? AppColors.primary : AppColors.inkSecondary,
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 20,
+                            backgroundColor: staff.isOwner
+                                ? AppColors.primary.withValues(alpha: 0.12)
+                                : Colors.grey.shade100,
+                            child: Icon(
+                              staff.isOwner ? Icons.storefront_rounded : Icons.badge_outlined,
+                              size: 20,
+                              color: staff.isOwner ? AppColors.primary : AppColors.inkSecondary,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                staff.name,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textDark,
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  staff.name,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textDark,
+                                  ),
                                 ),
+                                Text(
+                                  staff.isOwner
+                                      ? '${staff.role.label} • All Shops'
+                                      : '${staff.role.label} • $assignedShopName'
+                                          '${isAllowedHere ? '' : ' (Not this shop)'}',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    color: !isAllowedHere
+                                        ? AppColors.error
+                                        : (staff.isOwner ? AppColors.primary : AppColors.textMedium),
+                                    fontWeight: staff.isOwner || !isAllowedHere
+                                        ? FontWeight.w600
+                                        : FontWeight.normal,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (isCurrent)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary,
+                                borderRadius: BorderRadius.circular(12),
                               ),
-                              Text(
-                                staff.role.label,
+                              child: Text(
+                                'Active',
                                 style: GoogleFonts.inter(
-                                  fontSize: 12,
-                                  color: staff.isOwner ? AppColors.primary : AppColors.textMedium,
-                                  fontWeight: staff.isOwner ? FontWeight.w600 : FontWeight.normal,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                        if (isCurrent)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              borderRadius: BorderRadius.circular(12),
+                            )
+                          else
+                            Icon(
+                              isAllowedHere ? Icons.arrow_forward_ios_rounded : Icons.lock_outline_rounded,
+                              size: 14,
+                              color: isAllowedHere ? AppColors.textLight : AppColors.error,
                             ),
-                            child: Text(
-                              'Active',
-                              style: GoogleFonts.inter(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                              ),
-                            ),
-                          )
-                        else
-                          const Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            size: 14,
-                            color: AppColors.textLight,
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 );

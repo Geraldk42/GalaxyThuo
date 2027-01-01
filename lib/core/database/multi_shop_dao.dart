@@ -288,31 +288,47 @@ class MultiShopDao {
     );
   }
 
-  /// Approve a pending cashier transfer request atomically (validates source stock first)
+  /// Approve a pending cashier transfer request atomically (supports partial fulfillment + logging)
   Future<void> approveTransferRequest({
     required StockTransfer transfer,
     required String approvedById,
     required String approvedByName,
+    int? approvedQuantity,
+    String? approvalNote,
   }) async {
+    final qtyToTransfer = approvedQuantity ?? transfer.quantity;
+    if (qtyToTransfer <= 0) {
+      throw Exception('Fulfilled quantity must be greater than 0.');
+    }
+
     await db.transaction(() async {
       final sourceStock = await getProductStockInShop(transfer.fromShopId, transfer.productId);
-      if (sourceStock < transfer.quantity) {
+      if (sourceStock < qtyToTransfer) {
         throw Exception(
-          'Insufficient stock in ${transfer.fromShopName}: has $sourceStock, requested ${transfer.quantity}',
+          'Insufficient stock in ${transfer.fromShopName}: has $sourceStock, trying to fulfill $qtyToTransfer',
         );
       }
 
-      await adjustShopStock(transfer.fromShopId, transfer.productId, -transfer.quantity);
-      await adjustShopStock(transfer.toShopId, transfer.productId, transfer.quantity);
+      await adjustShopStock(transfer.fromShopId, transfer.productId, -qtyToTransfer);
+      await adjustShopStock(transfer.toShopId, transfer.productId, qtyToTransfer);
+
+      final isPartial = qtyToTransfer != transfer.quantity;
+      final auditParts = <String>[
+        if (transfer.notes != null && transfer.notes!.trim().isNotEmpty) transfer.notes!.trim(),
+        if (isPartial)
+          'Partial fulfillment: requested ${transfer.quantity}, fulfilled $qtyToTransfer by $approvedByName',
+        if (approvalNote != null && approvalNote.trim().isNotEmpty) approvalNote.trim(),
+      ];
+      final combinedNotes = auditParts.isEmpty ? null : auditParts.join(' • ');
 
       final now = DateTime.now().toIso8601String();
       await db.customStatement(
         '''
         UPDATE stock_transfers
-        SET status = 'completed', approved_by_id = ?, approved_by_name = ?, updated_at = ?, synced_at = NULL
+        SET quantity = ?, status = 'completed', approved_by_id = ?, approved_by_name = ?, notes = ?, updated_at = ?, synced_at = NULL
         WHERE id = ?
         ''',
-        [approvedById, approvedByName, now, transfer.id],
+        [qtyToTransfer, approvedById, approvedByName, combinedNotes, now, transfer.id],
       );
     });
   }
@@ -630,6 +646,23 @@ class MultiShopDao {
         [shopId, shopName, orderId],
       );
     } catch (_) {}
+  }
+
+  Future<Map<String, ({String shopId, String shopName})>> getOrderShopMap() async {
+    try {
+      final rows = await db
+          .customSelect('SELECT id, shop_id, shop_name FROM orders WHERE shop_name IS NOT NULL')
+          .get();
+      return {
+        for (final r in rows)
+          r.read<String>('id'): (
+            shopId: r.readNullable<String>('shop_id') ?? mainShopId,
+            shopName: r.read<String>('shop_name'),
+          ),
+      };
+    } catch (_) {
+      return {};
+    }
   }
 
   // ── Row Mappers ────────────────────────────────────────────────────────────

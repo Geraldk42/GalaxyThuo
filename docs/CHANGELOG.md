@@ -1,10 +1,13 @@
 # GalaxyThuo POS — Changelog & Release Notes
 
-## [v1.0.9] - Multi-Shop, Stock Transfers, Owner Consumption & Open Tabs
-- 🏪 **Multi-Shop Management & Per-Shop Inventory**: Store Owners can create and name multiple shops (`shops` & `shop_inventory`), inspect stock across every branch, and assign or transfer cashiers (`staff_members.shop_id`) to specific shops.
-- 🔄 **Inter-Shop Stock Transfers (`stock_transfers`)**: Cashiers can request stock from another shop for manager approval (`pending` → `completed` / `rejected`), and Store Owners have a dedicated **Shops & Stock Transfers** section in Settings to transfer stock directly between any shops with atomic stock updates and a full paper trail.
+## [v1.0.10] - Multi-Shop Paper Trail, Partial Transfers, Staff Editing & Owner Consumption
+- 🏪 **Multi-Shop Management & Order Attribution**: Store Owners can create and name multiple shops (`shops` & `shop_inventory`), inspect stock across every branch, and see which shop every order belongs to (`orders.shop_id` / `orders.shop_name`) with cross-shop filtering.
+- 🔄 **Inter-Shop Stock Transfers & Partial Fulfillment (`stock_transfers`)**: Cashiers can request stock from another shop for manager approval, and Store Owners can edit/partially fulfill requests (logged in the transfer audit trail) or transfer stock directly between any shops.
+- 👥 **Strict Cashier Shop Assignment & Staff Editing**: Cashiers are restricted to logging in to their single assigned shop; Store Owners can edit staff details (name, role, assigned shop) and toggle PIN visibility when setting or resetting PINs.
 - 🏷️ **Custom Product Categories**: Store Owners can create new product categories (`product_categories`) with custom names and emoji icons directly when adding or editing products in the catalog.
 - 🔒 **Owner Stock Consumption & Biometric Audit Trail**: Added **Owner Stock Consumption** (`stock_consumptions`) in Settings allowing Store Owners to deduct consumed stock from any shop's catalog, authorized via device Biometrics (`local_auth` with Store Owner PIN fallback) and logged in an immutable audit trail.
+
+## [v1.0.9] - Open Tabs, M-Pesa Tab Settlement & Cross-Device Staff Sync
 - 📱 **M-Pesa STK Push on Tab Settlement**: Prompt customers for their M-Pesa PIN or confirm manual Till/Paybill payments when settling open tabs.
 - 👥 **Cross-Device Staff Sync**: Cashiers & Store Owners created on one device sync securely across all devices under the same Store Owner account (`staff_members`).
 - 🧾 **Dedicated Open Tabs Screen & Order Voiding**: Open, append items to, print unpaid bills for, and settle customer tabs; void orders with Store Owner PIN verification and automatic stock restoration.

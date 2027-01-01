@@ -79,6 +79,13 @@ final stockConsumptionsProvider = FutureProvider<List<StockConsumption>>((ref) a
   return dao.getStockConsumptions();
 });
 
+final orderShopMapProvider =
+    FutureProvider<Map<String, ({String shopId, String shopName})>>((ref) async {
+  ref.watch(multiShopRefreshProvider);
+  final dao = ref.watch(multiShopDaoProvider);
+  return dao.getOrderShopMap();
+});
+
 final customCategoriesProvider = FutureProvider<List<CustomCategory>>((ref) async {
   ref.watch(multiShopRefreshProvider);
   final dao = ref.watch(multiShopDaoProvider);
@@ -173,12 +180,18 @@ class MultiShopController {
     return transfer;
   }
 
-  Future<void> approveTransfer(StockTransfer transfer) async {
+  Future<void> approveTransfer(
+    StockTransfer transfer, {
+    int? approvedQuantity,
+    String? approvalNote,
+  }) async {
     final owner = _ref.read(currentStaffProvider);
     await _dao.approveTransferRequest(
       transfer: transfer,
       approvedById: owner.id,
       approvedByName: owner.name,
+      approvedQuantity: approvedQuantity,
+      approvalNote: approvalNote,
     );
     _refresh();
     unawaited(syncMultiShopToCloud());
@@ -194,6 +207,32 @@ class MultiShopController {
     );
     _refresh();
     unawaited(syncMultiShopToCloud());
+  }
+
+  Future<List<StockTransfer>> requestMultipleTransfers({
+    required Shop fromShop,
+    required Shop toShop,
+    required List<({String productId, String productName, int quantity})> items,
+    String? notes,
+  }) async {
+    final staff = _ref.read(currentStaffProvider);
+    final results = <StockTransfer>[];
+    for (final item in items) {
+      final transfer = await _dao.createTransferRequest(
+        fromShop: fromShop,
+        toShop: toShop,
+        productId: item.productId,
+        productName: item.productName,
+        quantity: item.quantity,
+        requestedById: staff.id,
+        requestedByName: staff.name,
+        notes: notes,
+      );
+      results.add(transfer);
+      unawaited(_syncTransferToCloud(transfer));
+    }
+    _refresh();
+    return results;
   }
 
   Future<StockTransfer> directTransfer({
@@ -218,6 +257,32 @@ class MultiShopController {
     _refresh();
     unawaited(syncMultiShopToCloud());
     return transfer;
+  }
+
+  Future<List<StockTransfer>> directTransferMultiple({
+    required Shop fromShop,
+    required Shop toShop,
+    required List<({String productId, String productName, int quantity})> items,
+    String? notes,
+  }) async {
+    final owner = _ref.read(currentStaffProvider);
+    final results = <StockTransfer>[];
+    for (final item in items) {
+      final transfer = await _dao.executeDirectTransfer(
+        fromShop: fromShop,
+        toShop: toShop,
+        productId: item.productId,
+        productName: item.productName,
+        quantity: item.quantity,
+        ownerId: owner.id,
+        ownerName: owner.name,
+        notes: notes,
+      );
+      results.add(transfer);
+    }
+    _refresh();
+    unawaited(syncMultiShopToCloud());
+    return results;
   }
 
   Future<StockConsumption> recordConsumption({

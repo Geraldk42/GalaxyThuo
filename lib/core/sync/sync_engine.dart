@@ -253,6 +253,13 @@ class SyncEngine {
     for (final order in unsynced) {
       final items = await db.orderDao.getItemsFor(order.id);
 
+      final orderShopRows = await db
+          .customSelect('SELECT shop_id, shop_name FROM orders WHERE id = ? LIMIT 1',
+              variables: [Variable.withString(order.id)])
+          .get();
+      final orderShopId = orderShopRows.isNotEmpty ? orderShopRows.first.readNullable<String>('shop_id') : null;
+      final orderShopName = orderShopRows.isNotEmpty ? orderShopRows.first.readNullable<String>('shop_name') : null;
+
       final orderPayload = <String, dynamic>{
         'id': order.id,
         'user_id': currentUserId,
@@ -267,6 +274,8 @@ class SyncEngine {
         'synced_at': DateTime.now().toIso8601String(),
         'cashier_id': order.cashierId,
         'cashier_name': order.cashierName,
+        'shop_id': ?orderShopId,
+        'shop_name': ?orderShopName,
       };
 
       final itemsPayload = items.map((item) {
@@ -319,14 +328,16 @@ class SyncEngine {
           }
 
           if (e is PostgrestException &&
-              (e.code == 'PGRST204' || e.message.contains('cashier_')) &&
-              currentOrderPayload.containsKey('cashier_id')) {
-            // Fallback: If remote schema does not yet have cashier columns (e.g. PGRST204),
-            // retry upsert without optional cashier fields, while keeping user_id intact.
-            debugPrint('Remote schema error on cashier columns, upserting base order: $e');
+              (e.code == 'PGRST204' || e.message.contains('cashier_') || e.message.contains('shop_')) &&
+              (currentOrderPayload.containsKey('cashier_id') || currentOrderPayload.containsKey('shop_id'))) {
+            // Fallback: If remote schema does not yet have optional cashier/shop columns,
+            // retry upsert without them while keeping user_id intact.
+            debugPrint('Remote schema error on optional columns, upserting base order: $e');
             currentOrderPayload = Map<String, dynamic>.from(currentOrderPayload)
               ..remove('cashier_id')
-              ..remove('cashier_name');
+              ..remove('cashier_name')
+              ..remove('shop_id')
+              ..remove('shop_name');
             continue;
           }
 
@@ -509,6 +520,17 @@ class SyncEngine {
         cashierId: Value(orderMap['cashier_id'] as String?),
         cashierName: Value(orderMap['cashier_name'] as String?),
       ));
+
+      final remoteShopId = orderMap['shop_id'] as String?;
+      final remoteShopName = orderMap['shop_name'] as String?;
+      if (remoteShopId != null && remoteShopName != null) {
+        try {
+          await db.customStatement(
+            'UPDATE orders SET shop_id = ?, shop_name = ? WHERE id = ?',
+            [remoteShopId, remoteShopName, orderId],
+          );
+        } catch (_) {}
+      }
 
       final rawItems = orderMap['order_items'] as List<dynamic>? ?? [];
       for (final rawItem in rawItems) {

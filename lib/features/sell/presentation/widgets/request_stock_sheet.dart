@@ -18,6 +18,7 @@ class _RequestStockSheetState extends ConsumerState<RequestStockSheet> {
   String? _selectedProductId;
   final _qtyController = TextEditingController(text: '5');
   final _notesController = TextEditingController();
+  final List<({String productId, String productName, int quantity})> _requestCart = [];
   bool _isSubmitting = false;
 
   @override
@@ -157,15 +158,106 @@ class _RequestStockSheetState extends ConsumerState<RequestStockSheet> {
                 ),
               ),
               const SizedBox(height: 6),
-              TextField(
-                controller: _qtyController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: context.elevatedBg,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _qtyController,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: context.elevatedBg,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      onPressed: _selectedProductId == null
+                          ? null
+                          : () {
+                              final qty = int.tryParse(_qtyController.text.trim()) ?? 0;
+                              if (qty <= 0) return;
+                              final product = products.firstWhere((p) => p.id == _selectedProductId);
+                              setState(() {
+                                final idx = _requestCart.indexWhere((e) => e.productId == product.id);
+                                if (idx >= 0) {
+                                  _requestCart[idx] = (
+                                    productId: product.id,
+                                    productName: product.name,
+                                    quantity: _requestCart[idx].quantity + qty,
+                                  );
+                                } else {
+                                  _requestCart.add((
+                                    productId: product.id,
+                                    productName: product.name,
+                                    quantity: qty,
+                                  ));
+                                }
+                                _qtyController.text = '5';
+                              });
+                            },
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Add'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        side: BorderSide(color: AppColors.primary.withValues(alpha: 0.45)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ),
+                ],
               ),
+              if (_requestCart.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Items to Request (${_requestCart.length})',
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: context.inkSecondaryColor,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  decoration: BoxDecoration(
+                    color: context.elevatedBg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: context.borderColor),
+                  ),
+                  child: Column(
+                    children: _requestCart.map((item) {
+                      return ListTile(
+                        dense: true,
+                        title: Text(
+                          item.productName,
+                          style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '× ${item.quantity}',
+                              style: GoogleFonts.inter(
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.error),
+                              onPressed: () => setState(() {
+                                _requestCart.removeWhere((e) => e.productId == item.productId);
+                              }),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
 
               TextField(
@@ -183,28 +275,38 @@ class _RequestStockSheetState extends ConsumerState<RequestStockSheet> {
                 width: double.infinity,
                 height: 46,
                 child: ElevatedButton.icon(
-                  onPressed: _isSubmitting || _selectedProductId == null
+                  onPressed: _isSubmitting || (_requestCart.isEmpty && _selectedProductId == null)
                       ? null
                       : () async {
-                          final qty = int.tryParse(_qtyController.text.trim()) ?? 0;
-                          if (qty <= 0) return;
                           final fromShop = otherShops.firstWhere((s) => s.id == _fromShopId);
-                          final product = products.firstWhere((p) => p.id == _selectedProductId);
+                          final itemsToSend = _requestCart.isNotEmpty
+                              ? List<({String productId, String productName, int quantity})>.from(_requestCart)
+                              : [
+                                  (
+                                    productId: _selectedProductId!,
+                                    productName: products.firstWhere((p) => p.id == _selectedProductId).name,
+                                    quantity: int.tryParse(_qtyController.text.trim()) ?? 0,
+                                  ),
+                                ];
+                          if (itemsToSend.any((i) => i.quantity <= 0)) return;
+
                           setState(() => _isSubmitting = true);
                           try {
-                            await ref.read(multiShopControllerProvider).requestTransfer(
+                            await ref.read(multiShopControllerProvider).requestMultipleTransfers(
                                   fromShop: fromShop,
                                   toShop: toShop,
-                                  productId: product.id,
-                                  productName: product.name,
-                                  quantity: qty,
+                                  items: itemsToSend,
                                   notes: _notesController.text.trim(),
                                 );
                             if (context.mounted) {
                               Navigator.of(context).pop();
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text('Requested $qty × ${product.name} from ${fromShop.name}'),
+                                  content: Text(
+                                    itemsToSend.length == 1
+                                        ? 'Requested ${itemsToSend.first.quantity} × ${itemsToSend.first.productName} from ${fromShop.name}'
+                                        : 'Requested ${itemsToSend.length} items from ${fromShop.name}',
+                                  ),
                                   backgroundColor: AppColors.primary,
                                 ),
                               );
@@ -215,7 +317,11 @@ class _RequestStockSheetState extends ConsumerState<RequestStockSheet> {
                         },
                   icon: const Icon(Icons.send_rounded, size: 18),
                   label: Text(
-                    _isSubmitting ? 'Submitting...' : 'Send Request to Manager',
+                    _isSubmitting
+                        ? 'Submitting...'
+                        : (_requestCart.isNotEmpty
+                            ? 'Send ${_requestCart.length} Request(s) to Manager'
+                            : 'Send Request to Manager'),
                     style: GoogleFonts.inter(fontWeight: FontWeight.w700),
                   ),
                   style: ElevatedButton.styleFrom(

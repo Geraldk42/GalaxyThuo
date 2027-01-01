@@ -22,13 +22,20 @@ class ReleaseNotesService {
 
   static const List<ReleaseNoteEntry> releases = [
     ReleaseNoteEntry(
-      version: '1.0.9',
+      version: '1.0.10',
       date: 'January 2027',
       highlights: [
-        '🏪 Multi-Shop Management & Inventory: Create and name multiple shops, view per-shop inventory, and assign or transfer cashiers between shops',
-        '🔄 Inter-Shop Stock Transfers (`stock_transfers`): Cashiers can request stock from another shop for manager approval, and Store Owners can transfer stock directly at will with a full paper trail',
+        '🏪 Multi-Shop Management & Order Attribution: Create and name multiple shops, inspect per-shop inventory, and see which shop every order belongs to with Store Owner cross-shop filtering',
+        '🔄 Inter-Shop Stock Transfers & Partial Fulfillment: Cashiers can request stock from another shop, and Store Owners can review, edit/partially fulfill, or transfer stock directly with a complete audit log',
+        '👥 Strict Cashier Shop Assignment & Staff Editing: Cashiers can only log in to their assigned shop; Store Owners can edit staff details, reassign cashiers to another shop, and toggle PIN visibility',
         '🏷️ Custom Product Categories: Create new product categories with custom names and icons right when adding or editing products',
-        '🔒 Owner Stock Consumption Audit: Store Owners can log personal/staff stock consumption from the catalog, verified via device Biometrics (with Owner PIN fallback) and recorded in an immutable audit trail',
+        '🔒 Owner Stock Consumption Audit: Log personal/staff stock consumption from the catalog, verified via device Biometrics (with Owner PIN fallback) and recorded in an immutable audit trail',
+      ],
+    ),
+    ReleaseNoteEntry(
+      version: '1.0.9',
+      date: 'December 2026',
+      highlights: [
         '📱 M-Pesa STK Push on Tab Settlement: Prompt customers for their PIN or confirm manual Till/Paybill payments when settling open tabs',
         '👥 Cross-Device Staff Sync: Cashiers & Store Owners created on one device now sync securely across all devices under the same Store Owner account',
         '🧾 Dedicated Open Tabs Screen: New Tabs menu to open, add items to, print unpaid customer bills, and settle table/guest tabs',

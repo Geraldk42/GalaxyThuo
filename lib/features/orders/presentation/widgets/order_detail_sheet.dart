@@ -86,6 +86,22 @@ class OrderDetailSheet extends ConsumerWidget {
                         color: AppColors.textLight,
                       ),
                     ),
+                    const SizedBox(height: 4),
+                    Builder(
+                      builder: (context) {
+                        final shopMap = ref.watch(orderShopMapProvider).value ?? {};
+                        final shopName = shopMap[order.id]?.shopName ?? 'Main Shop';
+                        final staffName = order.cashierName;
+                        return Text(
+                          'Shop: $shopName${staffName != null && staffName.isNotEmpty ? ' • Staff: $staffName' : ''}',
+                          style: GoogleFonts.inter(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primary,
+                          ),
+                        );
+                      },
+                    ),
                   ],
                 ),
                 Container(

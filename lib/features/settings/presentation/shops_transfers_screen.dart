@@ -26,6 +26,7 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
   String? _selectedProductId;
   final _qtyController = TextEditingController(text: '1');
   final _noteController = TextEditingController();
+  final List<({String productId, String productName, int quantity})> _transferCart = [];
   bool _isSubmitting = false;
 
   @override
@@ -295,12 +296,108 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
               const SizedBox(height: 14),
 
               _label('Quantity to Transfer'),
-              TextField(
-                controller: _qtyController,
-                keyboardType: TextInputType.number,
-                style: GoogleFonts.inter(color: context.inkColor, fontWeight: FontWeight.w600),
-                decoration: _dropdownDecoration(hint: 'Enter quantity'),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _qtyController,
+                      keyboardType: TextInputType.number,
+                      style: GoogleFonts.inter(color: context.inkColor, fontWeight: FontWeight.w600),
+                      decoration: _dropdownDecoration(hint: 'Enter quantity'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      onPressed: _selectedProductId == null
+                          ? null
+                          : () {
+                              final qty = int.tryParse(_qtyController.text.trim()) ?? 0;
+                              if (qty <= 0) {
+                                _showSnack('Enter a valid quantity greater than 0', isError: true);
+                                return;
+                              }
+                              final product = products.firstWhere((p) => p.id == _selectedProductId);
+                              final existingQty = _transferCart
+                                  .where((e) => e.productId == product.id)
+                                  .fold<int>(0, (s, e) => s + e.quantity);
+                              if (existingQty + qty > fromStock) {
+                                _showSnack(
+                                  'Only $fromStock available in source shop for ${product.name}',
+                                  isError: true,
+                                );
+                                return;
+                              }
+                              setState(() {
+                                final idx = _transferCart.indexWhere((e) => e.productId == product.id);
+                                if (idx >= 0) {
+                                  _transferCart[idx] = (
+                                    productId: product.id,
+                                    productName: product.name,
+                                    quantity: _transferCart[idx].quantity + qty,
+                                  );
+                                } else {
+                                  _transferCart.add((
+                                    productId: product.id,
+                                    productName: product.name,
+                                    quantity: qty,
+                                  ));
+                                }
+                                _qtyController.text = '1';
+                              });
+                            },
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Add'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        side: BorderSide(color: AppColors.primary.withValues(alpha: 0.45)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ),
+                ],
               ),
+              if (_transferCart.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _label('Items to Transfer (${_transferCart.length})'),
+                Container(
+                  decoration: BoxDecoration(
+                    color: context.elevatedBg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: context.borderColor),
+                  ),
+                  child: Column(
+                    children: _transferCart.map((item) {
+                      return ListTile(
+                        dense: true,
+                        title: Text(
+                          item.productName,
+                          style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '× ${item.quantity}',
+                              style: GoogleFonts.inter(
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.error),
+                              onPressed: () => setState(() {
+                                _transferCart.removeWhere((e) => e.productId == item.productId);
+                              }),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
               const SizedBox(height: 14),
 
               _label('Note / Reference (Optional)'),
@@ -315,31 +412,42 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton.icon(
-                  onPressed: _isSubmitting || _selectedProductId == null
+                  onPressed: _isSubmitting || (_transferCart.isEmpty && _selectedProductId == null)
                       ? null
                       : () async {
-                          final qty = int.tryParse(_qtyController.text.trim()) ?? 0;
-                          if (qty <= 0) {
+                          final fromShop = shops.firstWhere((s) => s.id == _fromShopId);
+                          final toShop = shops.firstWhere((s) => s.id == _toShopId);
+                          final itemsToSend = _transferCart.isNotEmpty
+                              ? List<({String productId, String productName, int quantity})>.from(_transferCart)
+                              : [
+                                  (
+                                    productId: _selectedProductId!,
+                                    productName: products.firstWhere((p) => p.id == _selectedProductId).name,
+                                    quantity: int.tryParse(_qtyController.text.trim()) ?? 0,
+                                  ),
+                                ];
+
+                          if (itemsToSend.any((i) => i.quantity <= 0)) {
                             _showSnack('Enter a valid quantity greater than 0', isError: true);
                             return;
                           }
-                          final fromShop = shops.firstWhere((s) => s.id == _fromShopId);
-                          final toShop = shops.firstWhere((s) => s.id == _toShopId);
-                          final product = products.firstWhere((p) => p.id == _selectedProductId);
 
                           setState(() => _isSubmitting = true);
                           try {
-                            await ref.read(multiShopControllerProvider).directTransfer(
+                            await ref.read(multiShopControllerProvider).directTransferMultiple(
                                   fromShop: fromShop,
                                   toShop: toShop,
-                                  productId: product.id,
-                                  productName: product.name,
-                                  quantity: qty,
+                                  items: itemsToSend,
                                   notes: _noteController.text.trim(),
                                 );
+                            setState(() => _transferCart.clear());
                             _qtyController.text = '1';
                             _noteController.clear();
-                            _showSnack('Transferred $qty × ${product.name} to ${toShop.name}');
+                            _showSnack(
+                              itemsToSend.length == 1
+                                  ? 'Transferred ${itemsToSend.first.quantity} × ${itemsToSend.first.productName} to ${toShop.name}'
+                                  : 'Transferred ${itemsToSend.length} items to ${toShop.name}',
+                            );
                           } catch (e) {
                             _showSnack(e.toString().replaceFirst('Exception: ', ''), isError: true);
                           } finally {
@@ -348,7 +456,11 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
                         },
                   icon: const Icon(Icons.swap_horiz_rounded, size: 20),
                   label: Text(
-                    _isSubmitting ? 'Transferring...' : 'Transfer Stock Now',
+                    _isSubmitting
+                        ? 'Transferring...'
+                        : (_transferCart.isNotEmpty
+                            ? 'Transfer ${_transferCart.length} Item(s) Now'
+                            : 'Transfer Stock Now'),
                     style: GoogleFonts.inter(fontWeight: FontWeight.w700),
                   ),
                   style: ElevatedButton.styleFrom(
@@ -502,20 +614,13 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
                         const SizedBox(width: 10),
                         Expanded(
                           child: ElevatedButton(
-                            onPressed: () async {
-                              try {
-                                await ref.read(multiShopControllerProvider).approveTransfer(t);
-                                _showSnack('Approved & transferred ${t.quantity} × ${t.productName}');
-                              } catch (e) {
-                                _showSnack(e.toString().replaceFirst('Exception: ', ''), isError: true);
-                              }
-                            },
+                            onPressed: () => _showApproveTransferDialog(t),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.success,
                               foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             ),
-                            child: const Text('Approve & Transfer'),
+                            child: const Text('Review & Fulfill'),
                           ),
                         ),
                       ],
@@ -686,6 +791,84 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
           );
         }),
       ],
+    );
+  }
+
+  void _showApproveTransferDialog(StockTransfer t) {
+    final qtyCtrl = TextEditingController(text: t.quantity.toString());
+    final noteCtrl = TextEditingController();
+    final allInv = ref.read(allShopInventoryProvider).value ?? [];
+    final sourceStock = allInv
+            .where((i) => i.shopId == t.fromShopId && i.productId == t.productId)
+            .firstOrNull
+            ?.stockQuantity ??
+        0;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ctx.cardBg,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'Fulfill Transfer Request',
+          style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${t.productName}\n${t.fromShopName} → ${t.toShopName}',
+              style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13.5),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Requested: ${t.quantity} • Available in ${t.fromShopName}: $sourceStock',
+              style: GoogleFonts.inter(fontSize: 12, color: ctx.inkSecondaryColor),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: qtyCtrl,
+              keyboardType: TextInputType.number,
+              decoration: _dropdownDecoration(hint: 'Quantity to fulfill'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: noteCtrl,
+              decoration: _dropdownDecoration(hint: 'Approval / partial note (optional)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () async {
+              final qty = int.tryParse(qtyCtrl.text.trim()) ?? 0;
+              if (qty <= 0) {
+                _showSnack('Enter a valid quantity greater than 0', isError: true);
+                return;
+              }
+              Navigator.of(ctx).pop();
+              try {
+                await ref.read(multiShopControllerProvider).approveTransfer(
+                      t,
+                      approvedQuantity: qty,
+                      approvalNote: noteCtrl.text.trim(),
+                    );
+                _showSnack(
+                  qty == t.quantity
+                      ? 'Approved & transferred $qty × ${t.productName}'
+                      : 'Partially fulfilled $qty of ${t.quantity} × ${t.productName}',
+                );
+              } catch (e) {
+                _showSnack(e.toString().replaceFirst('Exception: ', ''), isError: true);
+              }
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.success, foregroundColor: Colors.white),
+            child: const Text('Confirm Transfer'),
+          ),
+        ],
+      ),
     );
   }
 

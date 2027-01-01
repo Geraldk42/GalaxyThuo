@@ -1,18 +1,22 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/providers/multi_shop_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import 'order_detail_sheet.dart';
 
-class OrderCard extends StatelessWidget {
+class OrderCard extends ConsumerWidget {
   final Order order;
 
   const OrderCard({super.key, required this.order});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final shopMap = ref.watch(orderShopMapProvider).value ?? {};
+    final shopName = shopMap[order.id]?.shopName ?? 'Main Shop';
     final date = DateTime.tryParse(order.createdAt) ?? DateTime.now();
     final formattedTime = DateFormat('hh:mm a').format(date);
     final formattedDate = DateFormat('dd MMM').format(date);
@@ -134,57 +138,70 @@ class OrderCard extends StatelessWidget {
                   ],
                 ),
 
-                if (hasCustomer || hasCashier) ...[
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      if (hasCustomer)
-                        Flexible(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.person_outline_rounded, size: 14, color: AppColors.inkTertiary),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  'Customer: $customer',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.inter(
-                                    fontSize: 12,
-                                    color: AppColors.inkSecondary,
-                                  ),
-                                ),
-                              ),
-                            ],
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.storefront_rounded, size: 13, color: AppColors.primary),
+                          const SizedBox(width: 4),
+                          Text(
+                            shopName,
+                            style: GoogleFonts.inter(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                            ),
                           ),
-                        ),
-                      if (hasCustomer && hasCashier)
-                        const SizedBox(width: 12),
-                      if (hasCashier)
-                        Flexible(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.badge_outlined, size: 14, color: AppColors.inkTertiary),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  'Staff: $cashier',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.inter(
-                                    fontSize: 12,
-                                    color: AppColors.inkSecondary,
-                                  ),
-                                ),
-                              ),
-                            ],
+                        ],
+                      ),
+                    ),
+                    if (hasCustomer)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.person_outline_rounded, size: 14, color: AppColors.inkTertiary),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Customer: $customer',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              color: AppColors.inkSecondary,
+                            ),
                           ),
-                        ),
-                    ],
-                  ),
-                ],
+                        ],
+                      ),
+                    if (hasCashier)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.badge_outlined, size: 14, color: AppColors.inkTertiary),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Staff: $cashier',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              color: AppColors.inkSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
 
                 const SizedBox(height: 12),
                 const Divider(height: 1),

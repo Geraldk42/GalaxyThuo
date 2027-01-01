@@ -198,12 +198,11 @@ class _StaffTile extends ConsumerWidget {
               ],
             ),
           ),
-          if (staff.isCashier)
-            IconButton(
-              tooltip: 'Assign / Transfer Shop',
-              icon: const Icon(Icons.storefront_outlined, size: 20, color: AppColors.primary),
-              onPressed: () => _showAssignShopDialog(context, ref, staff),
-            ),
+          IconButton(
+            tooltip: 'Edit Staff Details',
+            icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primary),
+            onPressed: () => _showEditStaffDialog(context, ref, staff),
+          ),
           IconButton(
             tooltip: 'Change PIN',
             icon: const Icon(Icons.key_rounded, size: 20, color: AppColors.primary),
@@ -222,10 +221,12 @@ class _StaffTile extends ConsumerWidget {
     );
   }
 
-  void _showAssignShopDialog(BuildContext context, WidgetRef ref, StaffMember staff) {
+  void _showEditStaffDialog(BuildContext context, WidgetRef ref, StaffMember staff) {
     final shops = ref.read(shopsProvider).value ?? [];
-    if (shops.isEmpty) return;
-    String selectedShopId = staff.shopId ?? shops.first.id;
+    final nameCtrl = TextEditingController(text: staff.name);
+    StaffRole selectedRole = staff.role;
+    String? selectedShopId = staff.shopId ?? (shops.isNotEmpty ? shops.first.id : null);
+    final isPrimaryOwner = staff.id == 'staff-owner';
 
     showDialog(
       context: context,
@@ -234,40 +235,84 @@ class _StaffTile extends ConsumerWidget {
           backgroundColor: ctx.cardBg,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text(
-            'Assign Shop — ${staff.name}',
+            'Edit Staff — ${staff.name}',
             style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16),
           ),
-          content: DropdownButtonFormField<String>(
-            initialValue: shops.any((s) => s.id == selectedShopId) ? selectedShopId : shops.first.id,
-            dropdownColor: ctx.cardBg,
-            decoration: InputDecoration(
-              labelText: 'Assigned Shop',
-              filled: true,
-              fillColor: ctx.elevatedBg,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    labelText: 'Full Name',
+                    filled: true,
+                    fillColor: ctx.elevatedBg,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+                if (!isPrimaryOwner) ...[
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<StaffRole>(
+                    initialValue: selectedRole,
+                    dropdownColor: ctx.cardBg,
+                    decoration: InputDecoration(
+                      labelText: 'Role',
+                      filled: true,
+                      fillColor: ctx.elevatedBg,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: StaffRole.cashier, child: Text('Cashier')),
+                      DropdownMenuItem(value: StaffRole.owner, child: Text('Store Owner')),
+                    ],
+                    onChanged: (val) {
+                      if (val != null) setDialogState(() => selectedRole = val);
+                    },
+                  ),
+                ],
+                if (selectedRole == StaffRole.cashier && shops.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: shops.any((s) => s.id == selectedShopId) ? selectedShopId : shops.first.id,
+                    dropdownColor: ctx.cardBg,
+                    decoration: InputDecoration(
+                      labelText: 'Assigned Shop (One Shop)',
+                      filled: true,
+                      fillColor: ctx.elevatedBg,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    items: shops
+                        .map((s) => DropdownMenuItem(value: s.id, child: Text(s.name)))
+                        .toList(),
+                    onChanged: (val) => setDialogState(() => selectedShopId = val),
+                  ),
+                ],
+              ],
             ),
-            items: shops
-                .map((s) => DropdownMenuItem(value: s.id, child: Text(s.name)))
-                .toList(),
-            onChanged: (val) {
-              if (val != null) setDialogState(() => selectedShopId = val);
-            },
           ),
           actions: [
             TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
             ElevatedButton(
               onPressed: () async {
-                await ref.read(staffDirectoryProvider.notifier).assignStaffShop(staff.id, selectedShopId);
+                if (nameCtrl.text.trim().isEmpty) return;
+                await ref.read(staffDirectoryProvider.notifier).updateStaffDetails(
+                      staffId: staff.id,
+                      name: nameCtrl.text.trim(),
+                      role: selectedRole,
+                      shopId: selectedRole == StaffRole.cashier ? selectedShopId : null,
+                      updateShop: true,
+                    );
                 if (ctx.mounted) Navigator.of(ctx).pop();
                 if (context.mounted) {
-                  final shopName = shops.firstWhere((s) => s.id == selectedShopId).name;
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('${staff.name} assigned to $shopName')),
+                    SnackBar(content: Text('Updated ${nameCtrl.text.trim()}')),
                   );
                 }
               },
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
-              child: const Text('Save'),
+              child: const Text('Save Changes'),
             ),
           ],
         ),
@@ -278,6 +323,7 @@ class _StaffTile extends ConsumerWidget {
   void _showResetPinDialog(BuildContext context, WidgetRef ref, StaffMember staff) {
     final pinController = TextEditingController();
     final confirmController = TextEditingController();
+    bool obscurePin = true;
     String? errorMsg;
 
     showDialog(
@@ -294,23 +340,39 @@ class _StaffTile extends ConsumerWidget {
             children: [
               TextField(
                 controller: pinController,
-                obscureText: true,
+                obscureText: obscurePin,
                 keyboardType: TextInputType.number,
                 maxLength: 4,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'New 4-digit PIN',
                   counterText: '',
+                  suffixIcon: IconButton(
+                    tooltip: obscurePin ? 'Show PIN' : 'Hide PIN',
+                    icon: Icon(
+                      obscurePin ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                      size: 20,
+                    ),
+                    onPressed: () => setState(() => obscurePin = !obscurePin),
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: confirmController,
-                obscureText: true,
+                obscureText: obscurePin,
                 keyboardType: TextInputType.number,
                 maxLength: 4,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Confirm New PIN',
                   counterText: '',
+                  suffixIcon: IconButton(
+                    tooltip: obscurePin ? 'Show PIN' : 'Hide PIN',
+                    icon: Icon(
+                      obscurePin ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                      size: 20,
+                    ),
+                    onPressed: () => setState(() => obscurePin = !obscurePin),
+                  ),
                 ),
               ),
               if (errorMsg != null) ...[
@@ -376,6 +438,7 @@ class _AddStaffDialogState extends ConsumerState<_AddStaffDialog> {
   final _pinController = TextEditingController();
   StaffRole _selectedRole = StaffRole.cashier;
   String? _selectedShopId;
+  bool _obscurePin = true;
   String? _error;
 
   @override
@@ -529,7 +592,7 @@ class _AddStaffDialogState extends ConsumerState<_AddStaffDialog> {
             const SizedBox(height: 14),
             TextField(
               controller: _pinController,
-              obscureText: true,
+              obscureText: _obscurePin,
               keyboardType: TextInputType.number,
               maxLength: 4,
               style: GoogleFonts.inter(color: context.inkColor, fontSize: 14),
@@ -539,6 +602,14 @@ class _AddStaffDialogState extends ConsumerState<_AddStaffDialog> {
                 hintText: 'e.g. 5678',
                 hintStyle: GoogleFonts.inter(color: context.inkMutedColor),
                 counterText: '',
+                suffixIcon: IconButton(
+                  tooltip: _obscurePin ? 'Show PIN' : 'Hide PIN',
+                  icon: Icon(
+                    _obscurePin ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                    size: 20,
+                  ),
+                  onPressed: () => setState(() => _obscurePin = !_obscurePin),
+                ),
                 filled: true,
                 fillColor: context.elevatedBg,
                 border: OutlineInputBorder(
