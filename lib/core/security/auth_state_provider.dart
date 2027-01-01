@@ -75,6 +75,7 @@ class StaffDirectoryNotifier extends StateNotifier<List<StaffMember>> {
     required String name,
     required StaffRole role,
     required String pin,
+    String? shopId,
   }) async {
     final salt = PinService.generateSalt();
     final hash = PinService.hashPin(pin, salt);
@@ -84,6 +85,7 @@ class StaffDirectoryNotifier extends StateNotifier<List<StaffMember>> {
       role: role,
       pinSalt: salt,
       pinHash: hash,
+      shopId: shopId,
       isActive: true,
       createdAt: DateTime.now(),
     );
@@ -91,6 +93,21 @@ class StaffDirectoryNotifier extends StateNotifier<List<StaffMember>> {
     state = [...state, newMember];
     await _saveStaff(state);
     unawaited(_pushStaffMember(newMember));
+  }
+
+  Future<void> assignStaffShop(String staffId, String? shopId) async {
+    final idx = state.indexWhere((s) => s.id == staffId);
+    if (idx < 0) return;
+
+    final updated = shopId == null
+        ? state[idx].copyWith(clearShopId: true)
+        : state[idx].copyWith(shopId: shopId);
+    state = [
+      for (int i = 0; i < state.length; i++)
+        if (i == idx) updated else state[i],
+    ];
+    await _saveStaff(state);
+    unawaited(_pushStaffMember(updated));
   }
 
   Future<bool> updateStaffPin({
@@ -142,17 +159,34 @@ class StaffDirectoryNotifier extends StateNotifier<List<StaffMember>> {
     if (client == null || userId == null) return;
 
     try {
-      await client.from('staff_members').upsert({
+      final payload = <String, dynamic>{
         'id': member.id,
         'user_id': userId,
         'name': member.name,
         'role': member.role.name,
         'pin_hash': member.pinHash,
         'pin_salt': member.pinSalt,
+        if (member.shopId != null) 'shop_id': member.shopId,
         'is_active': member.isActive,
         'created_at': member.createdAt.toIso8601String(),
         'updated_at': DateTime.now().toIso8601String(),
-      }, onConflict: 'user_id,id').timeout(const Duration(seconds: 10));
+      };
+      try {
+        await client
+            .from('staff_members')
+            .upsert(payload, onConflict: 'user_id,id')
+            .timeout(const Duration(seconds: 10));
+      } catch (e) {
+        if (e.toString().toLowerCase().contains('shop_id')) {
+          payload.remove('shop_id');
+          await client
+              .from('staff_members')
+              .upsert(payload, onConflict: 'user_id,id')
+              .timeout(const Duration(seconds: 10));
+        } else {
+          rethrow;
+        }
+      }
     } catch (e) {
       debugPrint('StaffDirectoryNotifier: push skipped ($e)');
     }
@@ -179,6 +213,7 @@ class StaffDirectoryNotifier extends StateNotifier<List<StaffMember>> {
           role: StaffRole.values.byName(m['role'] as String? ?? 'cashier'),
           pinHash: m['pin_hash'] as String,
           pinSalt: m['pin_salt'] as String,
+          shopId: m['shop_id'] as String?,
           isActive: m['is_active'] as bool? ?? true,
           createdAt: DateTime.tryParse(m['created_at'] as String? ?? '') ?? DateTime.now(),
         );
@@ -258,12 +293,24 @@ class CurrentStaffNotifier extends StateNotifier<StaffMember> {
     }
     return false;
   }
+  /// Refresh the current staff member's metadata if their record changed in staffDirectoryProvider
+  /// without ever silently switching to a different user (e.g. from Cashier back to Owner).
+  void syncCurrentStaffFromDirectory(List<StaffMember> directory) {
+    final match = directory.where((s) => s.id == state.id).firstOrNull;
+    if (match != null && match.isActive) {
+      state = match;
+    } else if (match != null && !match.isActive) {
+      // Only if the currently active operator was explicitly deactivated, fall back to active staff
+      final fallback = directory.where((s) => s.isActive).firstOrNull;
+      if (fallback != null) state = fallback;
+    }
+  }
 }
 
 final currentStaffProvider =
     StateNotifierProvider<CurrentStaffNotifier, StaffMember>((ref) {
-  final allStaff = ref.watch(staffDirectoryProvider);
-  // Default to the first owner, or first active staff member
+  final allStaff = ref.read(staffDirectoryProvider);
+  // Default to the first owner, or first active staff member on initial boot
   final initial = allStaff.where((s) => s.isOwner && s.isActive).firstOrNull ??
       allStaff.firstOrNull ??
       StaffMember(
@@ -275,7 +322,11 @@ final currentStaffProvider =
         createdAt: DateTime.now(),
       );
 
-  return CurrentStaffNotifier(ref, initial);
+  final notifier = CurrentStaffNotifier(ref, initial);
+  ref.listen<List<StaffMember>>(staffDirectoryProvider, (_, next) {
+    notifier.syncCurrentStaffFromDirectory(next);
+  });
+  return notifier;
 });
 
 /// Convenience role checks

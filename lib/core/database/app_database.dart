@@ -20,12 +20,13 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? e]) : super(e ?? _openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
+      await _createMultiShopTables();
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -39,14 +40,112 @@ class AppDatabase extends _$AppDatabase {
       if (from < 4) {
         await m.addColumn(products, products.barcode);
       }
+      if (from < 5) {
+        await _createMultiShopTables();
+      }
     },
   );
 
-  /// Danger Zone: Wipes local orders, order items, and products
+  Future<void> _createMultiShopTables() async {
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS shops (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL,
+        location TEXT,
+        is_main INTEGER NOT NULL DEFAULT 0,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        synced_at TEXT
+      )
+    ''');
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS shop_inventory (
+        id TEXT PRIMARY KEY NOT NULL,
+        shop_id TEXT NOT NULL,
+        product_id TEXT NOT NULL,
+        stock_quantity INTEGER NOT NULL DEFAULT 0,
+        low_stock_threshold INTEGER NOT NULL DEFAULT 5,
+        updated_at TEXT NOT NULL,
+        synced_at TEXT,
+        UNIQUE(shop_id, product_id)
+      )
+    ''');
+    await customStatement('''
+      CREATE INDEX IF NOT EXISTS idx_shop_inventory_shop ON shop_inventory(shop_id)
+    ''');
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS stock_transfers (
+        id TEXT PRIMARY KEY NOT NULL,
+        transfer_number TEXT NOT NULL,
+        from_shop_id TEXT NOT NULL,
+        from_shop_name TEXT NOT NULL,
+        to_shop_id TEXT NOT NULL,
+        to_shop_name TEXT NOT NULL,
+        product_id TEXT NOT NULL,
+        product_name TEXT NOT NULL,
+        quantity INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        requested_by_id TEXT NOT NULL,
+        requested_by_name TEXT NOT NULL,
+        approved_by_id TEXT,
+        approved_by_name TEXT,
+        notes TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        synced_at TEXT
+      )
+    ''');
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS stock_consumptions (
+        id TEXT PRIMARY KEY NOT NULL,
+        shop_id TEXT NOT NULL,
+        shop_name TEXT NOT NULL,
+        product_id TEXT NOT NULL,
+        product_name TEXT NOT NULL,
+        quantity INTEGER NOT NULL,
+        unit_price REAL NOT NULL,
+        total_value REAL NOT NULL,
+        reason TEXT NOT NULL,
+        consumed_by_id TEXT NOT NULL,
+        consumed_by_name TEXT NOT NULL,
+        auth_method TEXT NOT NULL,
+        notes TEXT,
+        created_at TEXT NOT NULL,
+        synced_at TEXT
+      )
+    ''');
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS product_categories (
+        id TEXT PRIMARY KEY NOT NULL,
+        db_value TEXT NOT NULL UNIQUE,
+        label TEXT NOT NULL,
+        emoji TEXT NOT NULL DEFAULT '🏷️',
+        color_hex TEXT NOT NULL DEFAULT '#D97706',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        synced_at TEXT
+      )
+    ''');
+    // Safely add shop tracking columns to orders if not already present
+    try {
+      await customStatement('ALTER TABLE orders ADD COLUMN shop_id TEXT');
+    } catch (_) {}
+    try {
+      await customStatement('ALTER TABLE orders ADD COLUMN shop_name TEXT');
+    } catch (_) {}
+  }
+
+  /// Danger Zone: Wipes local orders, order items, products, and multi-shop tables
   Future<void> clearAllData() => transaction(() async {
     await delete(orderItems).go();
     await delete(orders).go();
     await delete(products).go();
+    await customStatement('DELETE FROM stock_consumptions');
+    await customStatement('DELETE FROM stock_transfers');
+    await customStatement('DELETE FROM shop_inventory');
+    await customStatement('DELETE FROM shops');
+    await customStatement('DELETE FROM product_categories');
   });
 
   /// Backward compatibility alias

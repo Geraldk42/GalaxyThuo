@@ -1,5 +1,14 @@
 # GalaxyThuo POS — Changelog & Release Notes
 
+## [v1.0.9] - Multi-Shop, Stock Transfers, Owner Consumption & Open Tabs
+- 🏪 **Multi-Shop Management & Per-Shop Inventory**: Store Owners can create and name multiple shops (`shops` & `shop_inventory`), inspect stock across every branch, and assign or transfer cashiers (`staff_members.shop_id`) to specific shops.
+- 🔄 **Inter-Shop Stock Transfers (`stock_transfers`)**: Cashiers can request stock from another shop for manager approval (`pending` → `completed` / `rejected`), and Store Owners have a dedicated **Shops & Stock Transfers** section in Settings to transfer stock directly between any shops with atomic stock updates and a full paper trail.
+- 🏷️ **Custom Product Categories**: Store Owners can create new product categories (`product_categories`) with custom names and emoji icons directly when adding or editing products in the catalog.
+- 🔒 **Owner Stock Consumption & Biometric Audit Trail**: Added **Owner Stock Consumption** (`stock_consumptions`) in Settings allowing Store Owners to deduct consumed stock from any shop's catalog, authorized via device Biometrics (`local_auth` with Store Owner PIN fallback) and logged in an immutable audit trail.
+- 📱 **M-Pesa STK Push on Tab Settlement**: Prompt customers for their M-Pesa PIN or confirm manual Till/Paybill payments when settling open tabs.
+- 👥 **Cross-Device Staff Sync**: Cashiers & Store Owners created on one device sync securely across all devices under the same Store Owner account (`staff_members`).
+- 🧾 **Dedicated Open Tabs Screen & Order Voiding**: Open, append items to, print unpaid bills for, and settle customer tabs; void orders with Store Owner PIN verification and automatic stock restoration.
+
 ## [v1.0.3] - M-Pesa Daraja STK Push & Subtle Dark Mode
 - 💳 **M-Pesa Daraja STK Push**: Added `MpesaService` and 3 Supabase Edge Functions (`mpesa-stk-push`, `mpesa-stk-query`, `mpesa-callback`) supporting both Paybill (`CustomerPayBillOnline`) and Till (`CustomerBuyGoodsOnline`) with live status polling and manual M-Pesa fallback.
 - 🌙 **Subtle Dark Mode Polish**: Refined the dark palette to soft zinc-charcoal (`#18181B` canvas, `#222226` cards, `#2A2A2F` inputs, `#E4E4E7` ink) and unified theme-aware styling across all screens, dialogs, and text inputs.

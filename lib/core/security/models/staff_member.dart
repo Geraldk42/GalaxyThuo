@@ -23,6 +23,7 @@ class StaffMember {
   final StaffRole role;
   final String pinHash;
   final String pinSalt;
+  final String? shopId;
   final bool isActive;
   final DateTime createdAt;
 
@@ -32,6 +33,7 @@ class StaffMember {
     required this.role,
     required this.pinHash,
     required this.pinSalt,
+    this.shopId,
     this.isActive = true,
     required this.createdAt,
   });
@@ -51,6 +53,7 @@ class StaffMember {
         'role': role.name,
         'pinHash': pinHash,
         'pinSalt': pinSalt,
+        'shopId': shopId,
         'isActive': isActive,
         'createdAt': createdAt.toIso8601String(),
       };
@@ -62,6 +65,7 @@ class StaffMember {
       role: StaffRole.values.byName(json['role'] as String? ?? 'cashier'),
       pinHash: json['pinHash'] as String,
       pinSalt: json['pinSalt'] as String,
+      shopId: json['shopId'] as String?,
       isActive: json['isActive'] as bool? ?? true,
       createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
     );
@@ -73,6 +77,8 @@ class StaffMember {
     StaffRole? role,
     String? pinHash,
     String? pinSalt,
+    String? shopId,
+    bool clearShopId = false,
     bool? isActive,
     DateTime? createdAt,
   }) {
@@ -82,6 +88,7 @@ class StaffMember {
       role: role ?? this.role,
       pinHash: pinHash ?? this.pinHash,
       pinSalt: pinSalt ?? this.pinSalt,
+      shopId: clearShopId ? null : (shopId ?? this.shopId),
       isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
     );

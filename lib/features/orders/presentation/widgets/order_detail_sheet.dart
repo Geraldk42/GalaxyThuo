@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/providers/multi_shop_provider.dart';
 import '../../../../core/security/pin_service.dart';
 import '../../../../core/security/widgets/pin_pad_view.dart';
+import '../../../../core/services/mpesa_service.dart';
 import '../../../../core/sync/sync_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -431,6 +433,11 @@ class OrderDetailSheet extends ConsumerWidget {
 
     if (chosen == null || !context.mounted) return;
 
+    if (chosen == PaymentMethod.mpesa) {
+      final confirmed = await _showMpesaSettleDialog(context);
+      if (confirmed != true || !context.mounted) return;
+    }
+
     try {
       final db = ref.read(databaseProvider);
       await db.orderDao.settleTab(
@@ -456,6 +463,190 @@ class OrderDetailSheet extends ConsumerWidget {
     }
   }
 
+  Future<bool?> _showMpesaSettleDialog(BuildContext context) {
+    final phoneCtrl = TextEditingController();
+    bool waiting = false;
+    bool cancelled = false;
+    String? statusMsg;
+    bool isError = false;
+
+    return showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          Future<void> sendPrompt() async {
+            final normalized = MpesaService.normalizeKenyanPhone(phoneCtrl.text);
+            if (normalized == null) {
+              setDialogState(() {
+                statusMsg = 'Enter a valid Kenyan phone number (e.g. 0712345678).';
+                isError = true;
+              });
+              return;
+            }
+
+            setDialogState(() {
+              waiting = true;
+              cancelled = false;
+              statusMsg = 'Sending M-Pesa prompt to ${phoneCtrl.text.trim()}...';
+              isError = false;
+            });
+
+            try {
+              final checkoutId = await MpesaService.initiateStkPush(
+                phone254: normalized,
+                amount: order.total,
+                accountReference: order.orderNumber,
+                transactionDesc: 'Settle ${order.customerName ?? order.orderNumber}',
+              );
+
+              if (!ctx.mounted) return;
+              setDialogState(() {
+                statusMsg = 'Prompt sent! Waiting for customer M-Pesa PIN...';
+                isError = false;
+              });
+
+              final result = await MpesaService.pollStkStatus(
+                checkoutRequestId: checkoutId,
+                isCancelled: () => cancelled || !ctx.mounted,
+              );
+
+              if (!ctx.mounted) return;
+              if (result.isPaid) {
+                Navigator.of(ctx).pop(true);
+              } else {
+                setDialogState(() {
+                  waiting = false;
+                  statusMsg = result.message;
+                  isError = true;
+                });
+              }
+            } catch (e) {
+              if (!ctx.mounted) return;
+              setDialogState(() {
+                waiting = false;
+                statusMsg = e is StateError ? e.message : 'M-Pesa STK Push failed.';
+                isError = true;
+              });
+            }
+          }
+
+          return AlertDialog(
+            title: Row(
+              children: [
+                const Icon(Icons.phone_android_rounded, color: AppColors.success, size: 22),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'M-Pesa • ${formatPrice(order.total)}',
+                    style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 17, color: ctx.inkColor),
+                  ),
+                ),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Send an STK Push prompt to the customer, or confirm if they already paid via Till/Paybill.',
+                  style: GoogleFonts.inter(fontSize: 12.5, color: ctx.inkSecondaryColor),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  enabled: !waiting,
+                  style: GoogleFonts.inter(fontSize: 14, color: ctx.inkColor),
+                  decoration: InputDecoration(
+                    hintText: 'Customer phone (e.g. 0712345678)',
+                    hintStyle: GoogleFonts.inter(fontSize: 13, color: ctx.inkMutedColor),
+                    prefixIcon: Icon(Icons.dialpad_rounded, size: 18, color: ctx.inkMutedColor),
+                    filled: true,
+                    fillColor: ctx.elevatedBg,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: ctx.borderColor),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: ctx.borderColor),
+                    ),
+                  ),
+                ),
+                if (statusMsg != null) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      if (waiting) ...[
+                        const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.success),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Expanded(
+                        child: Text(
+                          statusMsg!,
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isError ? AppColors.error : AppColors.success,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 14),
+                ElevatedButton.icon(
+                  onPressed: waiting ? null : sendPrompt,
+                  icon: const Icon(Icons.send_to_mobile_rounded, size: 18),
+                  label: Text(
+                    waiting ? 'Waiting for PIN...' : 'Send STK Prompt',
+                    style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 13),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.success,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    elevation: 0,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: waiting ? null : () => Navigator.of(ctx).pop(true),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: ctx.inkColor,
+                    side: BorderSide(color: ctx.borderColor),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: Text(
+                    'Already Paid Manually (Mark Settled)',
+                    style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 12.5),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  cancelled = true;
+                  Navigator.of(ctx).pop(false);
+                },
+                child: Text('Cancel', style: GoogleFonts.inter(color: ctx.inkSecondaryColor)),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _promptOwnerPinAndVoid(BuildContext context, WidgetRef ref) async {
     final pinService = PinService();
     final verified = await showModalBottomSheet<bool>(
@@ -475,7 +666,17 @@ class OrderDetailSheet extends ConsumerWidget {
 
     try {
       final db = ref.read(databaseProvider);
+      final items = await db.orderDao.getItemsFor(order.id);
       await db.orderDao.voidOrder(order.id);
+      final shopDao = ref.read(multiShopDaoProvider);
+      final activeShopId = ref.read(activeShopIdProvider);
+      for (final item in items) {
+        final pid = item.productId;
+        if (pid != null && pid.isNotEmpty) {
+          await shopDao.adjustShopStock(activeShopId, pid, item.quantity);
+        }
+      }
+      ref.read(multiShopRefreshProvider.notifier).state++;
       ref.read(syncProvider.notifier).syncNow();
       if (context.mounted) {
         Navigator.of(context).pop();

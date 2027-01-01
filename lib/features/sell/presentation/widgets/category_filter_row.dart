@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/providers/multi_shop_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/providers/products_provider.dart';
 
@@ -10,7 +11,11 @@ class CategoryFilterRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(selectedCategoryProvider);
-    final categories = ProductCategory.values;
+    final allMetas = ref.watch(allCategoriesMetaProvider);
+    final items = <(String?, String)>[
+      (null, 'All'),
+      ...allMetas.map((c) => (c.dbValue, c.label)),
+    ];
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final unselectedBg = isDark ? AppColors.darkSurface : Colors.white;
     final unselectedBorder = isDark ? AppColors.darkBorderHairline : AppColors.borderHairline;
@@ -21,16 +26,16 @@ class CategoryFilterRow extends ConsumerWidget {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: categories.length,
+        itemCount: items.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
-          final cat = categories[index];
-          final isSelected = cat == selected;
+          final (dbValue, label) = items[index];
+          final isSelected = dbValue == selected;
 
           return GestureDetector(
             onTap: () {
               if (!isSelected) {
-                ref.read(selectedCategoryProvider.notifier).state = cat;
+                ref.read(selectedCategoryProvider.notifier).state = dbValue;
               }
             },
             child: AnimatedContainer(
@@ -62,7 +67,7 @@ class CategoryFilterRow extends ConsumerWidget {
                       ],
               ),
               child: Text(
-                cat.label,
+                label,
                 maxLines: 1,
                 style: GoogleFonts.inter(
                   fontSize: 12.5,

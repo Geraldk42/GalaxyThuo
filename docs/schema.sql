@@ -4,8 +4,8 @@
 -- This file documents both the local SQLite (Drift) schema and the remote 
 -- Supabase (PostgreSQL) schema used by GalaxyThuo POS.
 --
--- Schema Version: 4 (includes barcode support for products)
--- Last Updated: September 2026
+-- Schema Version: 5 (includes multi-shop, stock transfers, consumption audit, custom categories)
+-- Last Updated: January 2027
 -- =============================================================================
 
 -- =============================================================================
@@ -145,10 +145,94 @@ CREATE TABLE IF NOT EXISTS public.staff_members (
     role TEXT NOT NULL CHECK (role IN ('owner', 'cashier')),
     pin_hash TEXT NOT NULL,
     pin_salt TEXT NOT NULL,
+    shop_id TEXT,                          -- Assigned shop ID (null = all/main)
     is_active BOOLEAN DEFAULT true,
     created_at TIMESTAMPTZ DEFAULT now(),
     updated_at TIMESTAMPTZ DEFAULT now(),
     PRIMARY KEY (user_id, id)
+);
+
+-- Shops Table (Multi-branch / multi-shop support per Store Owner)
+CREATE TABLE IF NOT EXISTS public.shops (
+    id TEXT NOT NULL,
+    user_id UUID NOT NULL REFERENCES auth.users(id) DEFAULT auth.uid(),
+    name TEXT NOT NULL,
+    location TEXT,
+    is_main BOOLEAN DEFAULT false,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    PRIMARY KEY (user_id, id)
+);
+
+-- Shop Inventory Table (Per-shop stock quantities)
+CREATE TABLE IF NOT EXISTS public.shop_inventory (
+    id TEXT NOT NULL,
+    user_id UUID NOT NULL REFERENCES auth.users(id) DEFAULT auth.uid(),
+    shop_id TEXT NOT NULL,
+    product_id TEXT NOT NULL,
+    stock_quantity INTEGER NOT NULL DEFAULT 0,
+    low_stock_threshold INTEGER NOT NULL DEFAULT 5,
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    PRIMARY KEY (user_id, id),
+    UNIQUE (user_id, shop_id, product_id)
+);
+
+-- Stock Transfers Table (Cashier requests & Owner direct transfers)
+CREATE TABLE IF NOT EXISTS public.stock_transfers (
+    id TEXT NOT NULL,
+    user_id UUID NOT NULL REFERENCES auth.users(id) DEFAULT auth.uid(),
+    transfer_number TEXT NOT NULL,
+    from_shop_id TEXT NOT NULL,
+    from_shop_name TEXT NOT NULL,
+    to_shop_id TEXT NOT NULL,
+    to_shop_name TEXT NOT NULL,
+    product_id TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'completed')),
+    requested_by_id TEXT NOT NULL,
+    requested_by_name TEXT NOT NULL,
+    approved_by_id TEXT,
+    approved_by_name TEXT,
+    notes TEXT,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    PRIMARY KEY (user_id, id)
+);
+
+-- Stock Consumptions Table (Owner stock consumption audit trail)
+CREATE TABLE IF NOT EXISTS public.stock_consumptions (
+    id TEXT NOT NULL,
+    user_id UUID NOT NULL REFERENCES auth.users(id) DEFAULT auth.uid(),
+    shop_id TEXT NOT NULL,
+    shop_name TEXT NOT NULL,
+    product_id TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    unit_price NUMERIC(10, 2) NOT NULL,
+    total_value NUMERIC(10, 2) NOT NULL,
+    reason TEXT NOT NULL,
+    consumed_by_id TEXT NOT NULL,
+    consumed_by_name TEXT NOT NULL,
+    auth_method TEXT NOT NULL CHECK (auth_method IN ('biometric', 'owner_pin')),
+    notes TEXT,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    PRIMARY KEY (user_id, id)
+);
+
+-- Custom Product Categories Table
+CREATE TABLE IF NOT EXISTS public.product_categories (
+    id TEXT NOT NULL,
+    user_id UUID NOT NULL REFERENCES auth.users(id) DEFAULT auth.uid(),
+    db_value TEXT NOT NULL,
+    label TEXT NOT NULL,
+    emoji TEXT NOT NULL DEFAULT '🏷️',
+    color_hex TEXT DEFAULT '#D97706',
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    PRIMARY KEY (user_id, id),
+    UNIQUE (user_id, db_value)
 );
 
 CREATE INDEX IF NOT EXISTS idx_staff_members_user_id ON public.staff_members(user_id);

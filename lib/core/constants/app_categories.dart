@@ -88,11 +88,22 @@ abstract class AppCategories {
     '🍺', '🍻', '🥃', '🍷', '🍸', '🍹', '🍾', '🥤',
   ];
 
+  static final Map<String, AppCategoryMeta> _customMeta = {};
+
+  /// Register custom categories so synchronous helpers (emojiFor, bgColorFor, byDbValue) work everywhere.
+  static void registerCustomCategories(Iterable<AppCategoryMeta> custom) {
+    _customMeta
+      ..clear()
+      ..addEntries(custom.map((c) => MapEntry(c.dbValue, c)));
+  }
+
+  static List<AppCategoryMeta> get allWithCustom => [...all, ..._customMeta.values];
+
   static AppCategoryMeta? byDbValue(String dbValue) {
     for (final cat in all) {
       if (cat.dbValue == dbValue) return cat;
     }
-    return null;
+    return _customMeta[dbValue];
   }
 
   static String emojiFor(String dbValue) =>

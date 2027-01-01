@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/providers/multi_shop_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
-import '../../sell/data/providers/products_provider.dart';
 import '../data/providers/product_management_provider.dart';
 import 'add_edit_product_screen.dart';
 
@@ -140,82 +140,73 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
                 ),
                 const SizedBox(height: 10),
 
-                // Row 2: Category Filter Pills (Dynamic Single-Row Layout)
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final availableWidth = constraints.maxWidth;
-                    final categories = ProductCategory.values;
-
-                    return SizedBox(
-                      height: 36,
-                      child: Row(
-                        children: categories.map((cat) {
-                          final isSelected = activeCategory == cat;
-                          final isLast = cat == categories.last;
-                          final label = (cat == ProductCategory.softDrink && availableWidth < 430)
-                              ? 'Drinks'
-                              : cat.label;
-
-                          return Expanded(
-                            child: Padding(
-                              padding: EdgeInsets.only(right: isLast ? 0 : 5),
-                              child: GestureDetector(
-                                onTap: () {
-                                  if (!isSelected) {
-                                    ref.read(manageCategoryFilterProvider.notifier).state = cat;
-                                  }
-                                },
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 180),
-                                  curve: Curves.easeInOut,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: isSelected ? AppColors.primary : context.cardBg,
-                                    borderRadius: BorderRadius.circular(18),
-                                    border: Border.all(
-                                      color: isSelected ? AppColors.primary : context.borderColor,
-                                      width: 1,
-                                    ),
-                                    boxShadow: isSelected
-                                        ? const [
-                                            BoxShadow(
-                                              color: AppColors.pinkShadow,
-                                              blurRadius: 6,
-                                              offset: Offset(0, 2),
-                                            ),
-                                          ]
-                                        : const [
-                                            BoxShadow(
-                                              color: AppColors.cardShadow,
-                                              blurRadius: 3,
-                                              offset: Offset(0, 1),
-                                            ),
-                                          ],
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        label,
-                                        maxLines: 1,
-                                        style: GoogleFonts.inter(
-                                          fontSize: 12,
-                                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                                          color: isSelected ? Colors.white : AppColors.inkSecondary,
-                                          letterSpacing: -0.2,
+                // Row 2: Category Filter Pills (Supports built-in + custom categories)
+                SizedBox(
+                  height: 36,
+                  child: Builder(
+                    builder: (context) {
+                      final allMetas = ref.watch(allCategoriesMetaProvider);
+                      final categories = <(String?, String)>[
+                        (null, 'All'),
+                        ...allMetas.map((c) => (c.dbValue, c.shortLabel)),
+                      ];
+                      return ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: categories.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 6),
+                        itemBuilder: (context, index) {
+                          final (dbVal, label) = categories[index];
+                          final isSelected = activeCategory == dbVal;
+                          return GestureDetector(
+                            onTap: () {
+                              if (!isSelected) {
+                                ref.read(manageCategoryFilterProvider.notifier).state = dbVal;
+                              }
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              curve: Curves.easeInOut,
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: isSelected ? AppColors.primary : context.cardBg,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(
+                                  color: isSelected ? AppColors.primary : context.borderColor,
+                                  width: 1,
+                                ),
+                                boxShadow: isSelected
+                                    ? const [
+                                        BoxShadow(
+                                          color: AppColors.pinkShadow,
+                                          blurRadius: 6,
+                                          offset: Offset(0, 2),
                                         ),
-                                      ),
-                                    ),
-                                  ),
+                                      ]
+                                    : const [
+                                        BoxShadow(
+                                          color: AppColors.cardShadow,
+                                          blurRadius: 3,
+                                          offset: Offset(0, 1),
+                                        ),
+                                      ],
+                              ),
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                style: GoogleFonts.inter(
+                                  fontSize: 12,
+                                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                  color: isSelected ? Colors.white : AppColors.inkSecondary,
+                                  letterSpacing: -0.2,
                                 ),
                               ),
                             ),
                           );
-                        }).toList(),
-                      ),
-                    );
-                  },
+                        },
+                      );
+                    },
+                  ),
                 ),
                 const SizedBox(height: 10),
 

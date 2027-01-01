@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/providers/multi_shop_provider.dart';
 import 'database_provider.dart';
 
 enum SellViewMode { grid, list }
@@ -51,8 +52,9 @@ enum ProductCategory {
   const ProductCategory(this.label, this.dbValue);
 }
 
-final selectedCategoryProvider = StateProvider<ProductCategory>(
-  (ref) => ProductCategory.all,
+/// Selected category dbValue (`null` means "All")
+final selectedCategoryProvider = StateProvider<String?>(
+  (ref) => null,
 );
 
 final productSearchQueryProvider = StateProvider<String>(
@@ -63,15 +65,22 @@ final productsProvider = StreamProvider<List<Product>>((ref) {
   final db       = ref.watch(databaseProvider);
   final category = ref.watch(selectedCategoryProvider);
   final query    = ref.watch(productSearchQueryProvider).toLowerCase().trim();
+  final shopInv  = ref.watch(activeShopInventoryMapProvider);
 
-  final dbCategory = category.dbValue;
-  final baseStream = dbCategory == null
+  final baseStream = category == null
       ? db.productDao.watchAll()
-      : db.productDao.watchByCategory(dbCategory);
+      : db.productDao.watchByCategory(category);
 
-  if (query.isEmpty) return baseStream;
-
-  return baseStream.map(
-    (products) => products.where((p) => p.name.toLowerCase().contains(query)).toList(),
-  );
+  return baseStream.map((products) {
+    final mapped = products.map((p) {
+      final inv = shopInv[p.id];
+      if (inv == null) return p;
+      return p.copyWith(
+        stockQuantity: inv.stockQuantity,
+        lowStockThreshold: inv.lowStockThreshold,
+      );
+    });
+    if (query.isEmpty) return mapped.toList();
+    return mapped.where((p) => p.name.toLowerCase().contains(query)).toList();
+  });
 });

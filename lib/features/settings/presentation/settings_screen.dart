@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/constants/app_brand.dart';
+import '../../../core/providers/multi_shop_provider.dart';
 import '../../../core/security/auth_state_provider.dart';
 import '../../../core/security/owner_session_provider.dart';
 import '../../../core/security/widgets/change_pin_dialog.dart';
@@ -27,6 +28,8 @@ import '../data/providers/tax_settings_provider.dart';
 import '../data/providers/theme_provider.dart';
 import 'widgets/staff_management_sheet.dart';
 import 'widgets/supabase_auth_dialog.dart';
+import 'shops_transfers_screen.dart';
+import 'owner_consumption_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -233,6 +236,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final taxRate = ref.watch(taxRateProvider);
     final paySettings = ref.watch(paymentMethodsProvider);
     final productsCount = ref.watch(allManagedProductsProvider).value?.length ?? 0;
+    final activeShop = ref.watch(activeShopProvider);
+    final shopsCount = ref.watch(shopsProvider).value?.length ?? 1;
+    final pendingTransfers = ref.watch(pendingTransfersCountProvider);
     final staffList = ref.watch(staffDirectoryProvider);
     final currentStaff = ref.watch(currentStaffProvider);
     final supabaseUser = ref.watch(supabaseAuthUserProvider).value ?? Supabase.instance.client.auth.currentUser;
@@ -384,7 +390,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        AppBrand.defaultShopName,
+                        activeShop?.name ?? AppBrand.defaultShopName,
                         style: GoogleFonts.inter(
                           fontWeight: FontWeight.w700,
                           fontSize: 17,
@@ -419,6 +425,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const ProductsManagementScreen()),
+                );
+              },
+            ),
+            Divider(height: 1, indent: 56, color: context.borderColor),
+            _buildRowTile(
+              icon: Icons.swap_horiz_rounded,
+              title: 'Shops & Stock Transfers',
+              subtitle: '$shopsCount shop${shopsCount == 1 ? '' : 's'} • Transfer stock or review requests',
+              trailingBadge: pendingTransfers > 0 ? '$pendingTransfers Pending' : '$shopsCount Shops',
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ShopsTransfersScreen()),
+                );
+              },
+            ),
+            Divider(height: 1, indent: 56, color: context.borderColor),
+            _buildRowTile(
+              icon: Icons.fingerprint_rounded,
+              title: 'Owner Stock Consumption',
+              subtitle: 'Log personal stock usage with biometric/PIN audit trail',
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const OwnerConsumptionScreen()),
                 );
               },
             ),

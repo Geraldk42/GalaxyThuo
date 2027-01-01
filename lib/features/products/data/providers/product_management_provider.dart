@@ -1,16 +1,27 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/providers/multi_shop_provider.dart';
 import '../../../../core/sync/sync_provider.dart';
 import '../../../sell/data/providers/database_provider.dart';
-import '../../../sell/data/providers/products_provider.dart';
 
 final allManagedProductsProvider = StreamProvider<List<Product>>((ref) {
   final db = ref.watch(databaseProvider);
-  return db.productDao.watchAllIncludingInactive();
+  final shopInv = ref.watch(activeShopInventoryMapProvider);
+  return db.productDao.watchAllIncludingInactive().map((products) {
+    return products.map((p) {
+      final inv = shopInv[p.id];
+      if (inv == null) return p;
+      return p.copyWith(
+        stockQuantity: inv.stockQuantity,
+        lowStockThreshold: inv.lowStockThreshold,
+      );
+    }).toList();
+  });
 });
 
-final manageCategoryFilterProvider = StateProvider<ProductCategory>((ref) {
-  return ProductCategory.all;
+/// Selected category dbValue (`null` means "All")
+final manageCategoryFilterProvider = StateProvider<String?>((ref) {
+  return null;
 });
 
 final manageSearchQueryProvider = StateProvider<String>((ref) {
@@ -35,8 +46,7 @@ final filteredManagedProductsProvider =
 
   return productsAsync.whenData((products) {
     return products.where((p) {
-      final matchesCategory =
-          category.dbValue == null || p.category == category.dbValue;
+      final matchesCategory = category == null || p.category == category;
       final matchesQuery =
           query.isEmpty || p.name.toLowerCase().contains(query);
       final matchesLowStock =
@@ -59,7 +69,11 @@ class ProductManagementController {
 
   Future<void> adjustStock(String id, int delta) async {
     final db = _ref.read(databaseProvider);
+    final activeShopId = _ref.read(activeShopIdProvider);
+    final dao = _ref.read(multiShopDaoProvider);
+    await dao.adjustShopStock(activeShopId, id, delta);
     await db.productDao.adjustStock(id, delta);
+    _ref.read(multiShopRefreshProvider.notifier).state++;
     _ref.read(syncProvider.notifier).syncNow();
   }
 
@@ -72,6 +86,17 @@ class ProductManagementController {
   Future<void> saveProduct(ProductsCompanion product) async {
     final db = _ref.read(databaseProvider);
     await db.productDao.upsertProduct(product);
+    if (product.id.present && product.stockQuantity.present) {
+      final activeShopId = _ref.read(activeShopIdProvider);
+      final dao = _ref.read(multiShopDaoProvider);
+      await dao.setShopStock(
+        activeShopId,
+        product.id.value,
+        product.stockQuantity.value,
+        lowStockThreshold: product.lowStockThreshold.present ? product.lowStockThreshold.value : null,
+      );
+      _ref.read(multiShopRefreshProvider.notifier).state++;
+    }
     _ref.read(syncProvider.notifier).syncNow();
   }
 }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shimmer/shimmer.dart';
+import '../../../core/providers/multi_shop_provider.dart';
 import '../../../core/security/auth_state_provider.dart';
 import '../../../core/security/widgets/operator_badge.dart';
 import '../../../core/services/release_notes_service.dart';
@@ -16,6 +17,7 @@ import 'widgets/category_filter_row.dart';
 import 'widgets/floating_cart_bar.dart';
 import 'widgets/product_card.dart';
 import 'widgets/product_list_table.dart';
+import 'widgets/request_stock_sheet.dart';
 
 class SellScreen extends ConsumerStatefulWidget {
   const SellScreen({super.key});
@@ -168,21 +170,53 @@ class _SellScreenState extends ConsumerState<SellScreen> {
         backgroundColor: scaffoldBg,
         elevation: 0,
         titleSpacing: 16,
-        title: Text(
-          'GalaxyThuo',
-          style: GoogleFonts.inter(
-            color: AppColors.primary,
-            fontWeight: FontWeight.w800,
-            fontSize: 22,
-            letterSpacing: -0.6,
-          ),
+        title: Builder(
+          builder: (context) {
+            final activeShop = ref.watch(activeShopProvider);
+            final shopsCount = ref.watch(shopsProvider).value?.length ?? 1;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'GalaxyThuo',
+                  style: GoogleFonts.inter(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 22,
+                    letterSpacing: -0.6,
+                  ),
+                ),
+                if (shopsCount > 1 && activeShop != null)
+                  Text(
+                    activeShop.name,
+                    style: GoogleFonts.inter(
+                      color: context.inkSecondaryColor,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11,
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
-        actions: const [
-          Padding(
+        actions: [
+          IconButton(
+            tooltip: 'Request Stock Transfer',
+            icon: Icon(Icons.move_to_inbox_outlined, color: inkCol, size: 21),
+            onPressed: () {
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                builder: (_) => const RequestStockSheet(),
+              );
+            },
+          ),
+          const Padding(
             padding: EdgeInsets.only(right: 8),
             child: Center(child: OperatorBadge()),
           ),
-          Padding(
+          const Padding(
             padding: EdgeInsets.only(right: 16),
             child: Center(child: SyncIndicator()),
           ),

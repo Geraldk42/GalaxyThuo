@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/providers/multi_shop_provider.dart';
 import '../../../../core/security/auth_state_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 
@@ -175,9 +176,34 @@ class _StaffTile extends ConsumerWidget {
                     color: staff.isActive ? Colors.green.shade700 : AppColors.textLight,
                   ),
                 ),
+                if (staff.isCashier)
+                  Builder(
+                    builder: (context) {
+                      final shops = ref.watch(shopsProvider).value ?? [];
+                      final shopName = shops
+                              .where((s) => s.id == staff.shopId)
+                              .firstOrNull
+                              ?.name ??
+                          (shops.where((s) => s.isMain).firstOrNull?.name ?? 'Main Shop');
+                      return Text(
+                        'Shop: $shopName',
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primary,
+                        ),
+                      );
+                    },
+                  ),
               ],
             ),
           ),
+          if (staff.isCashier)
+            IconButton(
+              tooltip: 'Assign / Transfer Shop',
+              icon: const Icon(Icons.storefront_outlined, size: 20, color: AppColors.primary),
+              onPressed: () => _showAssignShopDialog(context, ref, staff),
+            ),
           IconButton(
             tooltip: 'Change PIN',
             icon: const Icon(Icons.key_rounded, size: 20, color: AppColors.primary),
@@ -192,6 +218,59 @@ class _StaffTile extends ConsumerWidget {
               },
             ),
         ],
+      ),
+    );
+  }
+
+  void _showAssignShopDialog(BuildContext context, WidgetRef ref, StaffMember staff) {
+    final shops = ref.read(shopsProvider).value ?? [];
+    if (shops.isEmpty) return;
+    String selectedShopId = staff.shopId ?? shops.first.id;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: ctx.cardBg,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+            'Assign Shop — ${staff.name}',
+            style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16),
+          ),
+          content: DropdownButtonFormField<String>(
+            initialValue: shops.any((s) => s.id == selectedShopId) ? selectedShopId : shops.first.id,
+            dropdownColor: ctx.cardBg,
+            decoration: InputDecoration(
+              labelText: 'Assigned Shop',
+              filled: true,
+              fillColor: ctx.elevatedBg,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            items: shops
+                .map((s) => DropdownMenuItem(value: s.id, child: Text(s.name)))
+                .toList(),
+            onChanged: (val) {
+              if (val != null) setDialogState(() => selectedShopId = val);
+            },
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () async {
+                await ref.read(staffDirectoryProvider.notifier).assignStaffShop(staff.id, selectedShopId);
+                if (ctx.mounted) Navigator.of(ctx).pop();
+                if (context.mounted) {
+                  final shopName = shops.firstWhere((s) => s.id == selectedShopId).name;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('${staff.name} assigned to $shopName')),
+                  );
+                }
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -296,6 +375,7 @@ class _AddStaffDialogState extends ConsumerState<_AddStaffDialog> {
   final _nameController = TextEditingController();
   final _pinController = TextEditingController();
   StaffRole _selectedRole = StaffRole.cashier;
+  String? _selectedShopId;
   String? _error;
 
   @override
@@ -322,6 +402,7 @@ class _AddStaffDialogState extends ConsumerState<_AddStaffDialog> {
           name: name,
           role: _selectedRole,
           pin: pin,
+          shopId: _selectedRole == StaffRole.cashier ? _selectedShopId : null,
         );
 
     if (mounted) {
@@ -412,6 +493,39 @@ class _AddStaffDialogState extends ConsumerState<_AddStaffDialog> {
                 if (val != null) setState(() => _selectedRole = val);
               },
             ),
+            if (_selectedRole == StaffRole.cashier) ...[
+              const SizedBox(height: 14),
+              Builder(
+                builder: (context) {
+                  final shops = ref.watch(shopsProvider).value ?? [];
+                  if (shops.isEmpty) return const SizedBox.shrink();
+                  _selectedShopId ??= shops.first.id;
+                  return DropdownButtonFormField<String>(
+                    initialValue: shops.any((s) => s.id == _selectedShopId) ? _selectedShopId : shops.first.id,
+                    dropdownColor: context.cardBg,
+                    style: GoogleFonts.inter(color: context.inkColor, fontSize: 14),
+                    decoration: InputDecoration(
+                      labelText: 'Assigned Shop',
+                      labelStyle: GoogleFonts.inter(color: context.inkSecondaryColor),
+                      filled: true,
+                      fillColor: context.elevatedBg,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: context.borderColor),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: context.borderColor),
+                      ),
+                    ),
+                    items: shops
+                        .map((s) => DropdownMenuItem(value: s.id, child: Text(s.name)))
+                        .toList(),
+                    onChanged: (val) => setState(() => _selectedShopId = val),
+                  );
+                },
+              ),
+            ],
             const SizedBox(height: 14),
             TextField(
               controller: _pinController,

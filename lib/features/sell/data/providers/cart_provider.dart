@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/providers/multi_shop_provider.dart';
 import '../../../../core/security/auth_state_provider.dart';
 import '../../../../core/sync/sync_provider.dart';
 import '../../../../core/utils/uuid_generator.dart';
@@ -89,17 +90,33 @@ class CartNotifier extends StateNotifier<List<CartItem>> {
   int    get itemCount  => state.fold(0, (s, i) => s + i.quantity);
 
   Future<void> _validateStock(AppDatabase db) async {
+    final activeShopId = _ref.read(activeShopIdProvider);
+    final shopDao = _ref.read(multiShopDaoProvider);
     for (final item in state) {
       final product = await db.productDao.findById(item.productId);
       if (product == null || !product.isActive) {
         throw StateError('${item.productName} is no longer available in the catalog.');
       }
-      if (item.quantity > product.stockQuantity) {
+      final available = await shopDao.getProductStockInShop(activeShopId, item.productId);
+      if (item.quantity > available) {
         throw StateError(
-          'Cannot complete sale: ${item.productName} only has ${product.stockQuantity} in stock, but ${item.quantity} are in cart.',
+          'Cannot complete sale: ${item.productName} only has $available in stock, but ${item.quantity} are in cart.',
         );
       }
     }
+  }
+
+  Future<void> _deductShopStockAndTagOrder(String? orderId) async {
+    final activeShopId = _ref.read(activeShopIdProvider);
+    final activeShop = _ref.read(activeShopProvider);
+    final shopDao = _ref.read(multiShopDaoProvider);
+    for (final item in state) {
+      await shopDao.adjustShopStock(activeShopId, item.productId, -item.quantity);
+    }
+    if (orderId != null) {
+      await shopDao.setOrderShop(orderId, activeShopId, activeShop?.name ?? 'Main Shop');
+    }
+    _ref.read(multiShopRefreshProvider.notifier).state++;
   }
 
   Future<void> completeSale({
@@ -140,6 +157,7 @@ class CartNotifier extends StateNotifier<List<CartItem>> {
     )).toList();
 
     await db.orderDao.insertFullOrder(order: order, items: items);
+    await _deductShopStockAndTagOrder(orderId);
     clear();
 
     // Trigger non-blocking cloud backup sync
@@ -187,6 +205,7 @@ class CartNotifier extends StateNotifier<List<CartItem>> {
     )).toList();
 
     await db.orderDao.insertFullOrder(order: order, items: items);
+    await _deductShopStockAndTagOrder(orderId);
     clear();
     _ref.read(syncProvider.notifier).syncNow();
   }
@@ -215,6 +234,7 @@ class CartNotifier extends StateNotifier<List<CartItem>> {
       taxRate: taxRate,
     );
 
+    await _deductShopStockAndTagOrder(null);
     clear();
     _ref.read(activeTabProvider.notifier).state = null;
     _ref.read(syncProvider.notifier).syncNow();

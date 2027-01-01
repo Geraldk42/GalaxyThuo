@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../../../core/constants/app_categories.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/providers/multi_shop_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/uuid_generator.dart';
 import '../../../../shared/widgets/barcode_scanner_modal.dart';
@@ -324,35 +325,70 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Category Dropdown
+            // Category Dropdown + Create New Category Button
             _buildSectionLabel('Category'),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                color: context.cardBg,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: context.borderColor),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: AppCategories.byDbValue(_selectedCategory) != null
-                      ? _selectedCategory
-                      : AppCategories.defaultCategoryDbValue,
-                  isExpanded: true,
-                  dropdownColor: context.cardBg,
-                  style: GoogleFonts.inter(color: context.inkColor, fontSize: 14, fontWeight: FontWeight.w500),
-                  icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primary),
-                  items: AppCategories.all
-                      .map((cat) => DropdownMenuItem(
-                            value: cat.dbValue,
-                            child: Text('${cat.emoji} ${cat.label}'),
-                          ))
-                      .toList(),
-                  onChanged: (cat) {
-                    if (cat != null) setState(() => _selectedCategory = cat);
-                  },
+            Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: context.cardBg,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: context.borderColor),
+                    ),
+                    child: Builder(
+                      builder: (context) {
+                        final allCategories = ref.watch(allCategoriesMetaProvider);
+                        final hasMatch = allCategories.any((c) => c.dbValue == _selectedCategory);
+                        final dropdownValue = hasMatch
+                            ? _selectedCategory
+                            : AppCategories.defaultCategoryDbValue;
+                        return DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: dropdownValue,
+                            isExpanded: true,
+                            dropdownColor: context.cardBg,
+                            style: GoogleFonts.inter(
+                              color: context.inkColor,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primary),
+                            items: allCategories
+                                .map((cat) => DropdownMenuItem(
+                                      value: cat.dbValue,
+                                      child: Text('${cat.emoji} ${cat.label}'),
+                                    ))
+                                .toList(),
+                            onChanged: (cat) {
+                              if (cat != null) setState(() => _selectedCategory = cat);
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 10),
+                SizedBox(
+                  height: 50,
+                  child: OutlinedButton.icon(
+                    onPressed: _showCreateCategoryDialog,
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: Text(
+                      'New',
+                      style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 13),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      side: BorderSide(color: AppColors.primary.withValues(alpha: 0.45)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
 
@@ -498,6 +534,102 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _showCreateCategoryDialog() async {
+    final nameCtrl = TextEditingController();
+    String pickedEmoji = '🏷️';
+    const categoryEmojis = [
+      '🏷️', '🥃', '🍺', '🍷', '🍸', '🥤', '🍽️', '🍔', '🍕', '🥩', '🍿', '☕', '🫖', '💨', '🍫', '🧊',
+    ];
+
+    final created = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: ctx.cardBg,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+            'New Product Category',
+            style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 17, color: ctx.inkColor),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                textCapitalization: TextCapitalization.words,
+                autofocus: true,
+                style: GoogleFonts.inter(fontSize: 14, color: ctx.inkColor, fontWeight: FontWeight.w600),
+                decoration: InputDecoration(
+                  hintText: 'e.g. Snacks, Whiskey, Shisha',
+                  filled: true,
+                  fillColor: ctx.elevatedBg,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Pick an icon',
+                style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: ctx.inkSecondaryColor),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: categoryEmojis.map((e) {
+                  final selected = e == pickedEmoji;
+                  return GestureDetector(
+                    onTap: () => setDialogState(() => pickedEmoji = e),
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: selected ? AppColors.primary.withValues(alpha: 0.16) : ctx.elevatedBg,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: selected ? AppColors.primary : ctx.borderColor,
+                          width: selected ? 1.5 : 1,
+                        ),
+                      ),
+                      child: Text(e, style: const TextStyle(fontSize: 18)),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text('Cancel', style: GoogleFonts.inter(color: ctx.inkSecondaryColor)),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final label = nameCtrl.text.trim();
+                if (label.isEmpty) return;
+                final cat = await ref
+                    .read(multiShopControllerProvider)
+                    .addCustomCategory(label: label, emoji: pickedEmoji);
+                if (ctx.mounted) Navigator.of(ctx).pop(cat.dbValue);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              child: const Text('Create'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (created != null && mounted) {
+      setState(() => _selectedCategory = created);
+    }
   }
 
   Widget _buildSectionLabel(String text) {

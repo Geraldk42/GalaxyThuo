@@ -22,9 +22,14 @@ class ReleaseNotesService {
 
   static const List<ReleaseNoteEntry> releases = [
     ReleaseNoteEntry(
-      version: '1.0.8',
-      date: 'December 2026',
+      version: '1.0.9',
+      date: 'January 2027',
       highlights: [
+        '🏪 Multi-Shop Management & Inventory: Create and name multiple shops, view per-shop inventory, and assign or transfer cashiers between shops',
+        '🔄 Inter-Shop Stock Transfers (`stock_transfers`): Cashiers can request stock from another shop for manager approval, and Store Owners can transfer stock directly at will with a full paper trail',
+        '🏷️ Custom Product Categories: Create new product categories with custom names and icons right when adding or editing products',
+        '🔒 Owner Stock Consumption Audit: Store Owners can log personal/staff stock consumption from the catalog, verified via device Biometrics (with Owner PIN fallback) and recorded in an immutable audit trail',
+        '📱 M-Pesa STK Push on Tab Settlement: Prompt customers for their PIN or confirm manual Till/Paybill payments when settling open tabs',
         '👥 Cross-Device Staff Sync: Cashiers & Store Owners created on one device now sync securely across all devices under the same Store Owner account',
         '🧾 Dedicated Open Tabs Screen: New Tabs menu to open, add items to, print unpaid customer bills, and settle table/guest tabs',
         '🔒 Owner-PIN Order Voiding: Void orders with Store Owner PIN verification and automatic stock restoration',
