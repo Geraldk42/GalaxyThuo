@@ -20,13 +20,14 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? e]) : super(e ?? _openConnection());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
       await _createMultiShopTables();
+      await _createSaasAndDispatchColumns();
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -42,6 +43,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 5) {
         await _createMultiShopTables();
+      }
+      if (from < 6) {
+        await _createSaasAndDispatchColumns();
       }
     },
   );
@@ -134,6 +138,34 @@ class AppDatabase extends _$AppDatabase {
     try {
       await customStatement('ALTER TABLE orders ADD COLUMN shop_name TEXT');
     } catch (_) {}
+  }
+
+  Future<void> _createSaasAndDispatchColumns() async {
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS store_profiles (
+        id TEXT PRIMARY KEY NOT NULL,
+        business_name TEXT NOT NULL DEFAULT 'DukaFlow Store',
+        theme_color_hex TEXT NOT NULL DEFAULT '#D97706',
+        has_warehouse INTEGER NOT NULL DEFAULT 1,
+        onboarding_completed INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+    final cols = [
+      "ALTER TABLE shops ADD COLUMN shop_type TEXT NOT NULL DEFAULT 'shop'",
+      'ALTER TABLE stock_transfers ADD COLUMN dispatched_by_id TEXT',
+      'ALTER TABLE stock_transfers ADD COLUMN dispatched_by_name TEXT',
+      'ALTER TABLE stock_transfers ADD COLUMN dispatched_at TEXT',
+      'ALTER TABLE stock_transfers ADD COLUMN received_by_id TEXT',
+      'ALTER TABLE stock_transfers ADD COLUMN received_by_name TEXT',
+      'ALTER TABLE stock_transfers ADD COLUMN received_at TEXT',
+    ];
+    for (final sql in cols) {
+      try {
+        await customStatement(sql);
+      } catch (_) {}
+    }
   }
 
   /// Danger Zone: Wipes local orders, order items, products, and multi-shop tables

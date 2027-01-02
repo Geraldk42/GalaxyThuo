@@ -177,7 +177,7 @@ class _StaffSwitchModalState extends ConsumerState<StaffSwitchModal> {
                   color: AppColors.primaryLight.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.people_alt_rounded, color: AppColors.primary, size: 20),
+                child: Icon(Icons.people_alt_rounded, color: AppColors.primary, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(

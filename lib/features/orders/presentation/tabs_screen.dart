@@ -140,7 +140,7 @@ class _TabsScreenState extends ConsumerState<TabsScreen>
     bool showViewPreviousButton = false,
   }) {
     return asyncOrders.when(
-      loading: () => const Center(
+      loading: () => Center(
         child: CircularProgressIndicator(color: AppColors.primary),
       ),
       error: (error, _) => Center(
@@ -182,7 +182,7 @@ class _TabsScreenState extends ConsumerState<TabsScreen>
                             shape: BoxShape.circle,
                             border: Border.all(color: context.borderColor),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.receipt_long_rounded,
                             size: 30,
                             color: AppColors.primary,
@@ -210,7 +210,7 @@ class _TabsScreenState extends ConsumerState<TabsScreen>
                         const SizedBox(height: 20),
                         FilledButton.icon(
                           onPressed: () => context.go('/'),
-                          icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
+                          icon: Icon(Icons.add_shopping_cart_rounded, size: 18),
                           label: Text(
                             'New Order / Tab',
                             style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13),

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/sell/data/providers/database_provider.dart';
+import '../providers/multi_shop_provider.dart';
 import '../security/auth_state_provider.dart';
 import 'sync_engine.dart';
 
@@ -120,6 +121,7 @@ class SyncNotifier extends StateNotifier<SyncState> {
 
     final result = await _engine.syncAll();
     await _ref.read(staffDirectoryProvider.notifier).syncWithCloud();
+    await _ref.read(multiShopControllerProvider).pullStoreProfileFromCloud();
     if (result.success) {
       state = state.copyWith(
         status: SyncStatus.synced,

@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../core/constants/app_brand.dart';
 import '../../../core/models/shop_models.dart';
 import '../../../core/providers/multi_shop_provider.dart';
 import '../../../core/security/auth_state_provider.dart';
+import '../../../core/services/audit_printer_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../products/data/providers/product_management_provider.dart';
 
@@ -65,6 +67,58 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
             color: context.inkColor,
           ),
         ),
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: 'Print / Export Audit Trail',
+            icon: Icon(Icons.print_outlined, color: context.inkColor),
+            onSelected: (action) async {
+              final transfers = ref.read(stockTransfersProvider).value ?? [];
+              if (transfers.isEmpty) {
+                _showSnack('No transfer records to print', isError: true);
+                return;
+              }
+              final businessName =
+                  ref.read(storeProfileProvider).value?.businessName ?? AppBrand.defaultShopName;
+              final actor = ref.read(currentStaffProvider).name;
+              if (action == 'a4') {
+                final bytes = await AuditPrinterService.generateTransferAuditReportPdf(
+                  transfers: transfers,
+                  businessName: businessName,
+                  generatedBy: actor,
+                  isThermal: false,
+                );
+                if (context.mounted) {
+                  await AuditPrinterService.printPdf(context, bytes, 'Stock_Transfers_Audit.pdf');
+                }
+              } else if (action == 'thermal') {
+                final bytes = await AuditPrinterService.generateTransferAuditReportPdf(
+                  transfers: transfers,
+                  businessName: businessName,
+                  generatedBy: actor,
+                  isThermal: true,
+                );
+                if (context.mounted) {
+                  await AuditPrinterService.printPdf(context, bytes, 'Stock_Transfers_Thermal.pdf');
+                }
+              } else if (action == 'share') {
+                final bytes = await AuditPrinterService.generateTransferAuditReportPdf(
+                  transfers: transfers,
+                  businessName: businessName,
+                  generatedBy: actor,
+                  isThermal: false,
+                );
+                if (context.mounted) {
+                  await AuditPrinterService.sharePdf(context, bytes, 'Stock_Transfers_Audit.pdf');
+                }
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'a4', child: Text('Print A4 Audit Report')),
+              PopupMenuItem(value: 'thermal', child: Text('Print Thermal Receipt')),
+              PopupMenuItem(value: 'share', child: Text('Share Audit PDF')),
+            ],
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           labelColor: AppColors.primary,
@@ -123,11 +177,11 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
     if (shops.length < 2) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(28),
+          padding: EdgeInsets.all(28),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.storefront_outlined, size: 52, color: AppColors.primary),
+              Icon(Icons.storefront_outlined, size: 52, color: AppColors.primary),
               const SizedBox(height: 14),
               Text(
                 'Add a Second Shop First',
@@ -149,8 +203,8 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
                   _tabController.animateTo(2);
                   _showCreateShopDialog();
                 },
-                icon: const Icon(Icons.add_business_rounded, size: 18),
-                label: const Text('Create New Shop'),
+                icon: Icon(Icons.add_business_rounded, size: 18),
+                label: Text('Create New Shop'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
@@ -347,8 +401,8 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
                                 _qtyController.text = '1';
                               });
                             },
-                      icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Add'),
+                      icon: Icon(Icons.add_rounded, size: 18),
+                      label: Text('Add'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.primary,
                         side: BorderSide(color: AppColors.primary.withValues(alpha: 0.45)),
@@ -454,7 +508,7 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
                             if (mounted) setState(() => _isSubmitting = false);
                           }
                         },
-                  icon: const Icon(Icons.swap_horiz_rounded, size: 20),
+                  icon: Icon(Icons.swap_horiz_rounded, size: 20),
                   label: Text(
                     _isSubmitting
                         ? 'Transferring...'
@@ -482,7 +536,7 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
     final transfersAsync = ref.watch(stockTransfersProvider);
 
     return transfersAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+      loading: () => Center(child: CircularProgressIndicator(color: AppColors.primary)),
       error: (e, _) => Center(child: Text('Error loading transfers: $e')),
       data: (transfers) {
         if (transfers.isEmpty) {
@@ -512,9 +566,14 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
           itemBuilder: (context, index) {
             final t = transfers[index];
             final isPending = t.status == TransferStatus.pending;
+            final isDispatched = t.status == TransferStatus.dispatched;
             final statusColor = switch (t.status) {
               TransferStatus.pending => AppColors.warning,
-              TransferStatus.completed || TransferStatus.approved => AppColors.success,
+              TransferStatus.dispatched => const Color(0xFF2563EB),
+              TransferStatus.received ||
+              TransferStatus.completed ||
+              TransferStatus.approved =>
+                AppColors.success,
               TransferStatus.rejected => AppColors.error,
             };
 
@@ -524,7 +583,11 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
                 color: context.cardBg,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: isPending ? AppColors.warning.withValues(alpha: 0.5) : context.borderColor,
+                  color: isPending
+                      ? AppColors.warning.withValues(alpha: 0.5)
+                      : (isDispatched
+                          ? const Color(0xFF2563EB).withValues(alpha: 0.5)
+                          : context.borderColor),
                 ),
               ),
               child: Column(
@@ -541,20 +604,62 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
                           color: context.inkMutedColor,
                         ),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: statusColor.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          t.status.label,
-                          style: GoogleFonts.inter(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: statusColor,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: statusColor.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              t.status.label,
+                              style: GoogleFonts.inter(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: statusColor,
+                              ),
+                            ),
                           ),
-                        ),
+                          PopupMenuButton<String>(
+                            tooltip: 'Print Voucher',
+                            icon: Icon(Icons.print_outlined, size: 18, color: context.inkSecondaryColor),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                            onSelected: (mode) async {
+                              final businessName =
+                                  ref.read(storeProfileProvider).value?.businessName ??
+                                      AppBrand.defaultShopName;
+                              if (mode == 'share') {
+                                final bytes = await AuditPrinterService.generateTransferVoucherPdf(
+                                  transfer: t,
+                                  businessName: businessName,
+                                  isThermal: false,
+                                );
+                                if (context.mounted) {
+                                  await AuditPrinterService.sharePdf(
+                                      context, bytes, '${t.transferNumber}.pdf');
+                                }
+                              } else {
+                                final bytes = await AuditPrinterService.generateTransferVoucherPdf(
+                                  transfer: t,
+                                  businessName: businessName,
+                                  isThermal: mode == 'thermal',
+                                );
+                                if (context.mounted) {
+                                  await AuditPrinterService.printPdf(
+                                      context, bytes, '${t.transferNumber}.pdf');
+                                }
+                              }
+                            },
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(value: 'thermal', child: Text('Print Thermal Voucher')),
+                              PopupMenuItem(value: 'a4', child: Text('Print A4 Document')),
+                              PopupMenuItem(value: 'share', child: Text('Share PDF')),
+                            ],
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -567,7 +672,7 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
                       color: context.inkColor,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4),
                   Text(
                     '${t.fromShopName}  →  ${t.toShopName}',
                     style: GoogleFonts.inter(
@@ -579,8 +684,9 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
                   const SizedBox(height: 4),
                   Text(
                     'Requested by: ${t.requestedByName}'
-                    '${t.approvedByName != null ? ' • Reviewed by: ${t.approvedByName}' : ''}',
-                    style: GoogleFonts.inter(fontSize: 12, color: context.inkSecondaryColor),
+                    '${t.dispatchedByName != null ? '\nDispatched by: ${t.dispatchedByName}${t.dispatchedAt != null ? ' (${DateFormat('dd MMM, hh:mm a').format(t.dispatchedAt!)})' : ''}' : ''}'
+                    '${t.receivedByName != null ? '\nReceived by: ${t.receivedByName}${t.receivedAt != null ? ' (${DateFormat('dd MMM, hh:mm a').format(t.receivedAt!)})' : ''}' : ''}',
+                    style: GoogleFonts.inter(fontSize: 12, height: 1.4, color: context.inkSecondaryColor),
                   ),
                   if (t.notes != null && t.notes!.isNotEmpty) ...[
                     const SizedBox(height: 4),
@@ -620,10 +726,33 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
                               foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             ),
-                            child: const Text('Review & Fulfill'),
+                            child: const Text('Dispatch'),
                           ),
                         ),
                       ],
+                    ),
+                  ],
+                  if (isDispatched) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () async {
+                          try {
+                            await ref.read(multiShopControllerProvider).confirmReceipt(t);
+                            _showSnack('Confirmed receipt of ${t.quantity} × ${t.productName} at ${t.toShopName}');
+                          } catch (e) {
+                            _showSnack(e.toString().replaceFirst('Exception: ', ''), isError: true);
+                          }
+                        },
+                        icon: const Icon(Icons.inventory_rounded, size: 17),
+                        label: const Text('Confirm Receipt at Destination'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2563EB),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
                     ),
                   ],
                 ],
@@ -659,8 +788,8 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
             ),
             ElevatedButton.icon(
               onPressed: _showCreateShopDialog,
-              icon: const Icon(Icons.add_business_rounded, size: 16),
-              label: const Text('Add Shop'),
+              icon: Icon(Icons.add_business_rounded, size: 16),
+              label: Text('Add Shop'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
@@ -680,8 +809,8 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
               .toList();
 
           return Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(14),
+            margin: EdgeInsets.only(bottom: 12),
+            padding: EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: context.cardBg,
               borderRadius: BorderRadius.circular(14),
@@ -716,9 +845,9 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
                                 ),
                               ),
                               if (shop.isMain) ...[
-                                const SizedBox(width: 6),
+                                SizedBox(width: 6),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
                                     color: AppColors.primary.withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(6),
@@ -770,18 +899,22 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
                     const SizedBox(width: 10),
                     Expanded(
                       child: ElevatedButton(
-                        onPressed: isCurrent
+                        onPressed: shop.isWarehouse || isCurrent
                             ? null
                             : () {
                                 ref.read(ownerSelectedShopIdProvider.notifier).state = shop.id;
                                 _showSnack('Switched active shop to ${shop.name}');
                               },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: isCurrent ? Colors.grey : AppColors.primary,
+                          backgroundColor: (shop.isWarehouse || isCurrent) ? Colors.grey : AppColors.primary,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
-                        child: Text(isCurrent ? 'Active Shop' : 'Switch Here'),
+                        child: Text(
+                          shop.isWarehouse
+                              ? 'Warehouse Only'
+                              : (isCurrent ? 'Active Shop' : 'Switch Here'),
+                        ),
                       ),
                     ),
                   ],
@@ -875,43 +1008,59 @@ class _ShopsTransfersScreenState extends ConsumerState<ShopsTransfersScreen>
   void _showCreateShopDialog() {
     final nameCtrl = TextEditingController();
     final locCtrl = TextEditingController();
+    ShopType selectedType = ShopType.shop;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.cardBg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Create New Shop', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              textCapitalization: TextCapitalization.words,
-              decoration: _dropdownDecoration(hint: 'Shop name (e.g. Westlands Branch)'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: locCtrl,
-              textCapitalization: TextCapitalization.words,
-              decoration: _dropdownDecoration(hint: 'Location (optional)'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: ctx.cardBg,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text('Create New Location', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                textCapitalization: TextCapitalization.words,
+                decoration: _dropdownDecoration(hint: 'Name (e.g. Westlands Branch)'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: locCtrl,
+                textCapitalization: TextCapitalization.words,
+                decoration: _dropdownDecoration(hint: 'Location (optional)'),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<ShopType>(
+                initialValue: selectedType,
+                dropdownColor: ctx.cardBg,
+                decoration: _dropdownDecoration(),
+                items: ShopType.values
+                    .map((t) => DropdownMenuItem(value: t, child: Text(t.label)))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setDialogState(() => selectedType = v);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () async {
+                if (nameCtrl.text.trim().isEmpty) return;
+                await ref.read(multiShopControllerProvider).createShop(
+                      name: nameCtrl.text.trim(),
+                      location: locCtrl.text.trim(),
+                      shopType: selectedType,
+                    );
+                if (ctx.mounted) Navigator.of(ctx).pop();
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
+              child: const Text('Create'),
             ),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () async {
-              if (nameCtrl.text.trim().isEmpty) return;
-              await ref.read(multiShopControllerProvider).createShop(
-                    name: nameCtrl.text.trim(),
-                    location: locCtrl.text.trim(),
-                  );
-              if (ctx.mounted) Navigator.of(ctx).pop();
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
-            child: const Text('Create'),
-          ),
-        ],
       ),
     );
   }

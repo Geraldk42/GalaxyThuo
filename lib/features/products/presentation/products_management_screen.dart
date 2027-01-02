@@ -63,7 +63,7 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
           Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const AddEditProductScreen()),
+            MaterialPageRoute(builder: (_) => AddEditProductScreen()),
           );
         },
         backgroundColor: AppColors.primary,
@@ -164,9 +164,9 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
                               }
                             },
                             child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
+                              duration: Duration(milliseconds: 180),
                               curve: Curves.easeInOut,
-                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              padding: EdgeInsets.symmetric(horizontal: 14),
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: isSelected ? AppColors.primary : context.cardBg,
@@ -176,7 +176,7 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
                                   width: 1,
                                 ),
                                 boxShadow: isSelected
-                                    ? const [
+                                    ? [
                                         BoxShadow(
                                           color: AppColors.pinkShadow,
                                           blurRadius: 6,
@@ -229,12 +229,12 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
                       },
                       borderRadius: BorderRadius.circular(16),
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        duration: Duration(milliseconds: 180),
+                        padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
                           color: lowStockOnly
                               ? AppColors.primary
-                              : (lowStockCount > 0 ? const Color(0xFFFEF3C7) : Colors.white),
+                              : (lowStockCount > 0 ? Color(0xFFFEF3C7) : Colors.white),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: lowStockOnly
@@ -280,7 +280,7 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
           // Product List
           Expanded(
             child: productsAsync.when(
-              loading: () => const Center(
+              loading: () => Center(
                 child: CircularProgressIndicator(color: AppColors.primary, strokeWidth: 2),
               ),
               error: (e, _) => Center(child: Text('Error loading products: $e')),
@@ -306,9 +306,9 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 shape: BoxShape.circle,
-                                border: Border.all(color: const Color(0xFFFBCFE8)),
+                                border: Border.all(color: Color(0xFFFBCFE8)),
                               ),
-                              child: const Icon(Icons.restaurant_menu_outlined, size: 24, color: AppColors.primary),
+                              child: Icon(Icons.restaurant_menu_outlined, size: 24, color: AppColors.primary),
                             ),
                             const SizedBox(height: 14),
                             Text(
@@ -486,11 +486,11 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
                       ),
                     ),
 
-                    const Spacer(),
+                    Spacer(),
 
                     // Quick Restock Button
                     IconButton(
-                      icon: const Icon(Icons.add_box_outlined, color: AppColors.primary, size: 20),
+                      icon: Icon(Icons.add_box_outlined, color: AppColors.primary, size: 20),
                       tooltip: 'Quick Restock',
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -531,7 +531,7 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
                         PopupMenuItem(
                           value: 'restock',
                           child: Row(children: [
-                            const Icon(Icons.inventory_2_outlined, size: 18, color: AppColors.primary),
+                            Icon(Icons.inventory_2_outlined, size: 18, color: AppColors.primary),
                             const SizedBox(width: 8),
                             Text('Restock Inventory', style: GoogleFonts.inter(fontSize: 13)),
                           ]),
@@ -621,7 +621,7 @@ class _ProductsManagementScreenState extends ConsumerState<ProductsManagementScr
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            const Icon(Icons.inventory_2_outlined, color: AppColors.primary, size: 22),
+            Icon(Icons.inventory_2_outlined, color: AppColors.primary, size: 22),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

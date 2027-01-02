@@ -64,7 +64,7 @@ class _SupabaseAuthDialogState extends ConsumerState<SupabaseAuthDialog> {
         if (mounted) {
           Navigator.of(context).pop();
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text('Account created! Please check your email to confirm if required.'),
               backgroundColor: AppColors.primary,
             ),
@@ -140,7 +140,7 @@ class _SupabaseAuthDialogState extends ConsumerState<SupabaseAuthDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       title: Row(
         children: [
-          const Icon(Icons.cloud_outlined, color: AppColors.primary, size: 24),
+          Icon(Icons.cloud_outlined, color: AppColors.primary, size: 24),
           const SizedBox(width: 8),
           Text(
             _isSignUp ? 'Create Cloud Account' : 'Link Cloud Account',
@@ -239,7 +239,7 @@ class _SupabaseAuthDialogState extends ConsumerState<SupabaseAuthDialog> {
       actions: [
         TextButton(
           onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text('Cancel'),
         ),
         ElevatedButton(
           onPressed: _isLoading ? null : _submit,

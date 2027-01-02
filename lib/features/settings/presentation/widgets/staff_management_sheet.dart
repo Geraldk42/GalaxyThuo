@@ -64,7 +64,7 @@ class StaffManagementSheet extends ConsumerWidget {
               const SizedBox(width: 8),
               ElevatedButton.icon(
                 onPressed: () => _showAddStaffDialog(context, ref),
-                icon: const Icon(Icons.add, size: 16),
+                icon: Icon(Icons.add, size: 16),
                 label: const Text('Add Staff'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
@@ -200,12 +200,12 @@ class _StaffTile extends ConsumerWidget {
           ),
           IconButton(
             tooltip: 'Edit Staff Details',
-            icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primary),
+            icon: Icon(Icons.edit_outlined, size: 20, color: AppColors.primary),
             onPressed: () => _showEditStaffDialog(context, ref, staff),
           ),
           IconButton(
             tooltip: 'Change PIN',
-            icon: const Icon(Icons.key_rounded, size: 20, color: AppColors.primary),
+            icon: Icon(Icons.key_rounded, size: 20, color: AppColors.primary),
             onPressed: () => _showResetPinDialog(context, ref, staff),
           ),
           if (!staff.isOwner)
@@ -485,7 +485,7 @@ class _AddStaffDialogState extends ConsumerState<_AddStaffDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       title: Row(
         children: [
-          const Icon(Icons.person_add_rounded, color: AppColors.primary, size: 24),
+          Icon(Icons.person_add_rounded, color: AppColors.primary, size: 24),
           const SizedBox(width: 8),
           Text(
             'Add Staff Member',

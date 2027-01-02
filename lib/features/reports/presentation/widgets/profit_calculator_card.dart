@@ -65,7 +65,7 @@ class ProfitCalculatorCard extends ConsumerWidget {
                   color: context.accentTintBg,
                   shape: BoxShape.circle,
                 ),
-                child: const Center(
+                child: Center(
                   child: Icon(
                     Icons.calculate_outlined,
                     color: AppColors.primary,

@@ -1,21 +1,59 @@
 import 'package:material_ui/material_ui.dart';
 import '../constants/app_categories.dart';
 
+class BrandColorPreset {
+  final String name;
+  final String hex;
+  final Color color;
+  const BrandColorPreset(this.name, this.hex, this.color);
+}
+
 abstract class AppColors {
-  // ── Primary interactive palette (GalaxyThuo Warm Amber & Charcoal) ─────────
-  static const Color amber       = Color(0xFFD97706); // Warm Amber Primary
-  static const Color amberLight  = Color(0xFFF59E0B); // Rich Gold / Dark Mode Primary
-  static const Color burntCopper = Color(0xFFB45309); // Deep Copper Accent
+  // ── Curated SaaS Brand Color Presets ──────────────────────────────────────
+  static const List<BrandColorPreset> brandPresets = [
+    BrandColorPreset('Warm Amber', '#D97706', Color(0xFFD97706)),
+    BrandColorPreset('Emerald', '#059669', Color(0xFF059669)),
+    BrandColorPreset('Royal Blue', '#2563EB', Color(0xFF2563EB)),
+    BrandColorPreset('Crimson', '#DC2626', Color(0xFFDC2626)),
+    BrandColorPreset('Indigo', '#4F46E5', Color(0xFF4F46E5)),
+    BrandColorPreset('Teal', '#0D9488', Color(0xFF0D9488)),
+    BrandColorPreset('Plum', '#9333EA', Color(0xFF9333EA)),
+    BrandColorPreset('Slate', '#334155', Color(0xFF334155)),
+  ];
 
-  // Semantic Aliases
-  static const Color primary      = amber;
-  static const Color primaryLight = amberLight;
-  static const Color deepAccent   = burntCopper;
+  // ── Primary interactive palette (Dynamic SaaS Brand Color) ────────────────
+  static const Color amber       = Color(0xFFD97706); // Default Warm Amber
+  static const Color amberLight  = Color(0xFFF59E0B);
+  static const Color burntCopper = Color(0xFFB45309);
 
-  // Backward-compatible aliases (mapped to Warm Amber palette)
-  static const Color hotPink   = amber;
-  static const Color lightPink = amberLight;
-  static const Color deepRose  = burntCopper;
+  static Color primary      = amber;
+  static Color primaryLight = amberLight;
+  static Color deepAccent   = burntCopper;
+
+  // Backward-compatible aliases
+  static Color get hotPink   => primary;
+  static Color get lightPink => primaryLight;
+  static Color get deepRose  => deepAccent;
+
+  static void applyBrandColorHex(String hex) {
+    final clean = hex.replaceAll('#', '').trim();
+    if (clean.length == 6) {
+      final val = int.tryParse('FF$clean', radix: 16);
+      if (val != null) {
+        applyBrandColor(Color(val));
+        return;
+      }
+    }
+    applyBrandColor(amber);
+  }
+
+  static void applyBrandColor(Color color) {
+    final hsl = HSLColor.fromColor(color);
+    primary = color;
+    primaryLight = hsl.withLightness((hsl.lightness + 0.12).clamp(0.0, 0.88)).toColor();
+    deepAccent = hsl.withLightness((hsl.lightness - 0.10).clamp(0.12, 1.0)).toColor();
+    primaryShadow = color.withValues(alpha: 0.16);
+  }
 
   // ── Light Mode Backgrounds & Canvas ───────────────────────────────────────
   static const Color background   = Color(0xFFF8F7F4); // Warm Stone Canvas
@@ -58,9 +96,9 @@ abstract class AppColors {
   static const Color offline = Color(0xFF94A3B8); // Slate Grey
 
   // ── Shadows ───────────────────────────────────────────────────────────────
-  static const Color cardShadow    = Color(0x08000000);
-  static const Color primaryShadow = Color(0x28D97706); // Warm Amber ambient glow
-  static const Color pinkShadow    = primaryShadow;     // Backward-compatible alias
+  static const Color cardShadow = Color(0x08000000);
+  static Color primaryShadow    = const Color(0x28D97706);
+  static Color get pinkShadow   => primaryShadow;
 
   // ── Category helpers (delegated to AppCategories single source of truth) ──
   static Color categoryBg(String category, {bool isDark = false}) =>

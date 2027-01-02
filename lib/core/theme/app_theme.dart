@@ -74,7 +74,7 @@ class AppTheme {
       fillColor: AppColors.cardWhite,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.borderHairline, width: 1),
+        borderSide: BorderSide(color: AppColors.borderHairline, width: 1),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -82,7 +82,7 @@ class AppTheme {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        borderSide: BorderSide(color: AppColors.primary, width: 1.5),
       ),
       hintStyle: GoogleFonts.inter(color: AppColors.inkMuted, fontSize: 14),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -121,7 +121,7 @@ class AppTheme {
       seedColor: AppColors.primary,
       brightness: Brightness.dark,
       primary: AppColors.primary,
-      secondary: AppColors.amberLight,
+      secondary: AppColors.primaryLight,
       surface: AppColors.darkSurface,
       onPrimary: Colors.white,
     ),
@@ -153,26 +153,26 @@ class AppTheme {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.darkSurface,
       elevation: 0,
-      indicatorColor: AppColors.amberLight.withValues(alpha: 0.18),
+      indicatorColor: AppColors.primaryLight.withValues(alpha: 0.18),
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return GoogleFonts.inter(
           fontSize: 11,
           fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-          color: selected ? AppColors.amberLight : AppColors.darkInkSecondary,
+          color: selected ? AppColors.primaryLight : AppColors.darkInkSecondary,
         );
       }),
       iconTheme: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return IconThemeData(
-          color: selected ? AppColors.amberLight : AppColors.darkInkSecondary,
+          color: selected ? AppColors.primaryLight : AppColors.darkInkSecondary,
           size: 22,
         );
       }),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.amberLight,
+        backgroundColor: AppColors.primaryLight,
         foregroundColor: AppColors.ink,
         minimumSize: const Size(64, 46),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -185,7 +185,7 @@ class AppTheme {
       fillColor: AppColors.darkSurfaceElevated,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.darkBorderHairline, width: 1),
+        borderSide: BorderSide(color: AppColors.darkBorderHairline, width: 1),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -193,7 +193,7 @@ class AppTheme {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        borderSide: BorderSide(color: AppColors.primary, width: 1.5),
       ),
       labelStyle: GoogleFonts.inter(color: AppColors.darkInkSecondary, fontSize: 14),
       hintStyle: GoogleFonts.inter(color: AppColors.darkInkMuted, fontSize: 14),
@@ -201,9 +201,9 @@ class AppTheme {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.darkSurface,
-      selectedColor: AppColors.amberLight,
+      selectedColor: AppColors.primaryLight,
       labelStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.darkInk),
-      side: const BorderSide(color: AppColors.darkBorderHairline, width: 1),
+      side: BorderSide(color: AppColors.darkBorderHairline, width: 1),
       shape: const StadiumBorder(),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     ),
@@ -234,9 +234,9 @@ class AppTheme {
       thickness: 1,
     ),
     textSelectionTheme: TextSelectionThemeData(
-      cursorColor: AppColors.amberLight,
-      selectionColor: AppColors.amberLight.withValues(alpha: 0.3),
-      selectionHandleColor: AppColors.amberLight,
+      cursorColor: AppColors.primaryLight,
+      selectionColor: AppColors.primaryLight.withValues(alpha: 0.3),
+      selectionHandleColor: AppColors.primaryLight,
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

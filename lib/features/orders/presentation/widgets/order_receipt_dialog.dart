@@ -61,7 +61,7 @@ class OrderReceiptDialog extends StatelessWidget {
                       shape: BoxShape.circle,
                       border: Border.all(color: context.borderColor),
                     ),
-                    child: const Icon(Icons.receipt_long_rounded, size: 24, color: AppColors.primary),
+                    child: Icon(Icons.receipt_long_rounded, size: 24, color: AppColors.primary),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -281,14 +281,14 @@ class OrderReceiptDialog extends StatelessWidget {
                           }
                         }
                       },
-                      icon: const Icon(Icons.share_rounded, size: 16),
+                      icon: Icon(Icons.share_rounded, size: 16),
                       label: Text(
                         'Share',
                         style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13),
                       ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.primary,
-                        side: const BorderSide(color: AppColors.primary),
+                        side: BorderSide(color: AppColors.primary),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
@@ -311,7 +311,7 @@ class OrderReceiptDialog extends StatelessWidget {
                           }
                         }
                       },
-                      icon: const Icon(Icons.print_rounded, size: 16),
+                      icon: Icon(Icons.print_rounded, size: 16),
                       label: Text(
                         'Print',
                         style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 13),

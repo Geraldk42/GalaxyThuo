@@ -22,6 +22,17 @@ class ReleaseNotesService {
 
   static const List<ReleaseNoteEntry> releases = [
     ReleaseNoteEntry(
+      version: '1.0.11',
+      date: 'January 2027',
+      highlights: [
+        '🚀 Rebranded to DukaFlow POS: Multi-tenant SaaS architecture with customizable Business Name & Brand Color Theme synced to the Store Owner account across all devices',
+        '🎨 Store Owner Onboarding Wizard: 2-step setup for Business Name, Brand Color Theme, Warehouse-only Main Store, and Retail Shops',
+        '🏭 Main Store (Warehouse) & 2-Step Dispatch/Receive: Dispatch bulk stock from the Warehouse (or shops) and confirm receipt at the destination shop with full actor timestamps',
+        '🖨️ Printable Industry-Standard Audit Reports & Vouchers: Print 80mm thermal vouchers, A4 PDF audit reports, or share PDFs for Stock Transfers, Dispatches, and Owner Stock Consumptions',
+        '📦 Batch Stock Requests & Transfers: Queue multiple products per request or transfer in one go',
+      ],
+    ),
+    ReleaseNoteEntry(
       version: '1.0.10',
       date: 'January 2027',
       highlights: [
@@ -159,7 +170,7 @@ class ReleaseNotesService {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      "What's New in GalaxyThuo POS",
+                      "What's New in DukaFlow POS",
                       style: GoogleFonts.poppins(
                         fontWeight: FontWeight.w800,
                         fontSize: 18,
@@ -186,7 +197,7 @@ class ReleaseNotesService {
                     return Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.check_circle_rounded, size: 18, color: AppColors.primary),
+                        Icon(Icons.check_circle_rounded, size: 18, color: AppColors.primary),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -267,7 +278,7 @@ class ReleaseNotesService {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               child: Row(
                 children: [
-                  const Icon(Icons.history_edu_rounded, color: AppColors.primary, size: 24),
+                  Icon(Icons.history_edu_rounded, color: AppColors.primary, size: 24),
                   const SizedBox(width: 10),
                   Text(
                     'Release Notes & Changelog',

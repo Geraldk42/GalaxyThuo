@@ -318,7 +318,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           shape: BoxShape.circle,
                           border: Border.all(color: context.borderColor),
                         ),
-                        child: const Icon(Icons.shopping_bag_outlined, size: 28, color: AppColors.primary),
+                        child: Icon(Icons.shopping_bag_outlined, size: 28, color: AppColors.primary),
                       ),
                       const SizedBox(height: 16),
                       Text(
@@ -334,7 +334,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       const SizedBox(height: 20),
                       FilledButton.icon(
                         onPressed: () => context.pop(),
-                        icon: const Icon(Icons.arrow_back_rounded, size: 16),
+                        icon: Icon(Icons.arrow_back_rounded, size: 16),
                         label: Text('Browse Menu', style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13)),
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.primary,
@@ -383,7 +383,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                             children: [
                               Row(
                                 children: [
-                                  const Icon(Icons.phone_android_rounded, size: 18, color: AppColors.success),
+                                  Icon(Icons.phone_android_rounded, size: 18, color: AppColors.success),
                                   const SizedBox(width: 6),
                                   Text(
                                     'M-Pesa STK Push (Optional)',
@@ -516,7 +516,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                               : Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    const Icon(Icons.add_circle_outline_rounded, size: 20),
+                                    Icon(Icons.add_circle_outline_rounded, size: 20),
                                     const SizedBox(width: 8),
                                     Flexible(
                                       child: Text(
@@ -545,7 +545,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                   : Row(
                                       mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
-                                        const Icon(Icons.check_circle_outline_rounded, size: 20),
+                                        Icon(Icons.check_circle_outline_rounded, size: 20),
                                         const SizedBox(width: 8),
                                         Text(
                                           'Complete Sale • ${formatPrice(notifier.total)}',
@@ -564,7 +564,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                               ),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: AppColors.primary,
-                                side: const BorderSide(color: AppColors.primary),
+                                side: BorderSide(color: AppColors.primary),
                                 minimumSize: const Size(double.infinity, 48),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                               ),

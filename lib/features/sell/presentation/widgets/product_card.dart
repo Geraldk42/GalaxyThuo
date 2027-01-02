@@ -73,7 +73,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                   if (progress == null) return child;
                   return Container(
                     color: AppColors.categoryBg(p.category, isDark: isDark),
-                    child: const Center(
+                    child: Center(
                       child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
                     ),
                   );
@@ -101,11 +101,11 @@ class _ProductCardState extends ConsumerState<ProductCard> {
             top: 8,
             left: 8,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
                 color: AppColors.primary,
                 borderRadius: BorderRadius.circular(10),
-                boxShadow: const [
+                boxShadow: [
                   BoxShadow(color: AppColors.primaryShadow, blurRadius: 4, offset: Offset(0, 1)),
                 ],
               ),
@@ -190,7 +190,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
 
     return AnimatedScale(
       scale: _pressed ? 0.96 : 1.0,
-      duration: const Duration(milliseconds: 100),
+      duration: Duration(milliseconds: 100),
       curve: Curves.easeInOut,
       child: Container(
         decoration: BoxDecoration(
@@ -238,13 +238,13 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 3),
+                            SizedBox(height: 3),
                             Text(
                               formatPrice(p.price),
                               style: GoogleFonts.inter(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                fontFeatures: const [FontFeature.tabularFigures()],
+                                fontFeatures: [FontFeature.tabularFigures()],
                                 color: isOutOfStock ? mutedColor : AppColors.primary,
                               ),
                             ),
@@ -258,12 +258,12 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                         height: 34,
                         decoration: BoxDecoration(
                           color: isOutOfStock
-                              ? (isDark ? AppColors.darkSurfaceElevated : const Color(0xFFF3F4F6))
+                              ? (isDark ? AppColors.darkSurfaceElevated : Color(0xFFF3F4F6))
                               : AppColors.primary,
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: isOutOfStock
                               ? null
-                              : const [
+                              : [
                                   BoxShadow(color: AppColors.primaryShadow, blurRadius: 6, offset: Offset(0, 2)),
                                 ],
                         ),

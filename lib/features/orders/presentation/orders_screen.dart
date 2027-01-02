@@ -123,7 +123,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                           ref.read(orderPaymentFilterProvider.notifier).state = filter;
                         },
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 160),
+                          duration: Duration(milliseconds: 160),
                           curve: Curves.easeInOut,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
@@ -171,16 +171,16 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                   scrollDirection: Axis.horizontal,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.only(right: 6),
+                      padding: EdgeInsets.only(right: 6),
                       child: ChoiceChip(
-                        label: const Text('All Shops'),
+                        label: Text('All Shops'),
                         selected: selectedShop == null,
                         onSelected: (_) => ref.read(orderShopFilterProvider.notifier).state = null,
                         selectedColor: AppColors.primary.withValues(alpha: 0.16),
                       ),
                     ),
                     ...shops.map((s) => Padding(
-                          padding: const EdgeInsets.only(right: 6),
+                          padding: EdgeInsets.only(right: 6),
                           child: ChoiceChip(
                             label: Text(s.name),
                             selected: selectedShop == s.id,
@@ -232,7 +232,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
     bool showPreviousDaysButton = false,
   }) {
     return asyncOrders.when(
-      loading: () => const Center(
+      loading: () => Center(
         child: CircularProgressIndicator(color: AppColors.primary),
       ),
       error: (error, _) => Center(
@@ -310,7 +310,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                         const SizedBox(height: 20),
                         FilledButton.icon(
                           onPressed: () => context.go('/'),
-                          icon: const Icon(Icons.point_of_sale_rounded, size: 18),
+                          icon: Icon(Icons.point_of_sale_rounded, size: 18),
                           label: Text(
                             'Ring Up a Sale',
                             style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13),

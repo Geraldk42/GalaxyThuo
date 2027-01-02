@@ -1,4 +1,11 @@
-# GalaxyThuo POS — Changelog & Release Notes
+# DukaFlow POS — Changelog & Release Notes
+
+## [v1.0.11] - DukaFlow SaaS, Dynamic Brand Theme, Warehouse Dispatch & Printable Audits
+- 🚀 **Rebranded to DukaFlow POS (SaaS)**: Dynamic Business Name & Brand Color Theme (`store_profiles`) synced to the Store Owner's Supabase account so logging in on any device automatically applies their brand identity across all screens.
+- 🎨 **2-Step Store Owner Onboarding Wizard**: Configure Business Name, Brand Color Theme, Warehouse-only Main Store, and Retail Shops in seconds.
+- 🏭 **Warehouse-Only Main Store & 2-Step Dispatch / Receive**: Main Store holds bulk stock and dispatches to retail shops (`dispatched` → `received`) with `dispatched_by` / `received_by` actor timestamps, while Owner Stock Consumption works across both Shops and Warehouses.
+- 🖨️ **Printable Audit Trails & Vouchers (`AuditPrinterService`)**: Print **80mm Thermal Vouchers**, **A4 PDF Audit Reports**, or share PDFs for Stock Requests, Dispatches, Receipts, and Owner Stock Consumptions with full actor attribution and signature lines.
+- 📦 **Batch Multi-Item Transfers & Requests**: Queue multiple products per stock request or dispatch.
 
 ## [v1.0.10] - Multi-Shop Paper Trail, Partial Transfers, Staff Editing & Owner Consumption
 - 🏪 **Multi-Shop Management & Order Attribution**: Store Owners can create and name multiple shops (`shops` & `shop_inventory`), inspect stock across every branch, and see which shop every order belongs to (`orders.shop_id` / `orders.shop_name`) with cross-shop filtering.

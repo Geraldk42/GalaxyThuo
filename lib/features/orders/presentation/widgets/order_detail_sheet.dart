@@ -165,7 +165,7 @@ class OrderDetailSheet extends ConsumerWidget {
                 if (custName != null && custName.isNotEmpty)
                   Row(
                     children: [
-                      const Icon(Icons.person_outline_rounded, size: 16, color: AppColors.textLight),
+                      Icon(Icons.person_outline_rounded, size: 16, color: AppColors.textLight),
                       const SizedBox(width: 4),
                       Text(
                         custName,
@@ -180,7 +180,7 @@ class OrderDetailSheet extends ConsumerWidget {
           // Items list
           Flexible(
             child: itemsAsync.when(
-              loading: () => const Padding(
+              loading: () => Padding(
                 padding: EdgeInsets.all(32.0),
                 child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
               ),
@@ -313,14 +313,14 @@ class OrderDetailSheet extends ConsumerWidget {
                             Navigator.of(context).pop();
                             context.go('/');
                           },
-                          icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
+                          icon: Icon(Icons.add_shopping_cart_rounded, size: 18),
                           label: Text(
                             'Add Items',
                             style: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 14),
                           ),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.primary,
-                            side: const BorderSide(color: AppColors.primary),
+                            side: BorderSide(color: AppColors.primary),
                             minimumSize: const Size(0, 48),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           ),
@@ -359,7 +359,7 @@ class OrderDetailSheet extends ConsumerWidget {
                         builder: (_) => OrderReceiptDialog(order: order, items: items),
                       );
                     },
-                    icon: const Icon(Icons.receipt_long_rounded, size: 20),
+                    icon: Icon(Icons.receipt_long_rounded, size: 20),
                     label: Text(
                       isPending ? 'Print Tab Bill' : 'View Official Receipt',
                       style: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 15),

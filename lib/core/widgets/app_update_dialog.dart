@@ -297,7 +297,7 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
                     value: _downloadProgress > 0 ? _downloadProgress / 100.0 : null,
                     minHeight: 10,
                     backgroundColor: Colors.grey.shade200,
-                    valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
+                    valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -315,7 +315,7 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
               // Installing UI
               if (_isInstalling) ...[
                 const SizedBox(height: 8),
-                const CircularProgressIndicator(color: AppColors.primary),
+                CircularProgressIndicator(color: AppColors.primary),
                 const SizedBox(height: 12),
                 Text(
                   'Opening Android package installer...',
@@ -339,7 +339,7 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.error_outline_rounded, color: AppColors.error, size: 20),
+                      Icon(Icons.error_outline_rounded, color: AppColors.error, size: 20),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -398,7 +398,7 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
                   const SizedBox(height: 8),
                   TextButton.icon(
                     onPressed: _launchBrowserFallback,
-                    icon: const Icon(Icons.open_in_browser_rounded, size: 16),
+                    icon: Icon(Icons.open_in_browser_rounded, size: 16),
                     label: Text(
                       'Download via Browser instead',
                       style: GoogleFonts.inter(

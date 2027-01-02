@@ -158,7 +158,7 @@ class _BarcodeScannerModalState extends State<BarcodeScannerModal> with WidgetsB
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.camera_alt_outlined, color: Colors.white54, size: 48),
+                        Icon(Icons.camera_alt_outlined, color: Colors.white54, size: 48),
                         const SizedBox(height: 12),
                         Text(
                           isPermission ? 'Camera Access Needed' : 'Camera Unavailable',

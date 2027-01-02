@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../core/constants/app_brand.dart';
 import '../../../core/providers/multi_shop_provider.dart';
 import '../../../core/security/auth_state_provider.dart';
+import '../../../core/services/audit_printer_service.dart';
 import '../../../core/services/biometric_auth_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
@@ -65,7 +67,7 @@ class _OwnerConsumptionScreenState extends ConsumerState<OwnerConsumptionScreen>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            const Icon(Icons.verified_user_outlined, color: AppColors.primary),
+            Icon(Icons.verified_user_outlined, color: AppColors.primary),
             const SizedBox(width: 8),
             Text(
               'Owner PIN Verification',
@@ -103,7 +105,7 @@ class _OwnerConsumptionScreenState extends ConsumerState<OwnerConsumptionScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () {
@@ -149,6 +151,53 @@ class _OwnerConsumptionScreenState extends ConsumerState<OwnerConsumptionScreen>
             color: context.inkColor,
           ),
         ),
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: 'Print / Export Audit Report',
+            icon: Icon(Icons.print_outlined, color: context.inkColor),
+            onSelected: (action) async {
+              final items = ref.read(stockConsumptionsProvider).value ?? [];
+              if (items.isEmpty) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('No consumption records to print')),
+                  );
+                }
+                return;
+              }
+              final businessName =
+                  ref.read(storeProfileProvider).value?.businessName ?? AppBrand.defaultShopName;
+              final actor = ref.read(currentStaffProvider).name;
+              if (action == 'share') {
+                final bytes = await AuditPrinterService.generateConsumptionAuditReportPdf(
+                  consumptions: items,
+                  businessName: businessName,
+                  generatedBy: actor,
+                  isThermal: false,
+                );
+                if (context.mounted) {
+                  await AuditPrinterService.sharePdf(context, bytes, 'Owner_Consumption_Audit.pdf');
+                }
+              } else {
+                final bytes = await AuditPrinterService.generateConsumptionAuditReportPdf(
+                  consumptions: items,
+                  businessName: businessName,
+                  generatedBy: actor,
+                  isThermal: action == 'thermal',
+                );
+                if (context.mounted) {
+                  await AuditPrinterService.printPdf(
+                      context, bytes, 'Owner_Consumption_Audit.pdf');
+                }
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'a4', child: Text('Print A4 Audit Report')),
+              PopupMenuItem(value: 'thermal', child: Text('Print Thermal Receipt')),
+              PopupMenuItem(value: 'share', child: Text('Share Audit PDF')),
+            ],
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           labelColor: AppColors.primary,
@@ -209,7 +258,7 @@ class _OwnerConsumptionScreenState extends ConsumerState<OwnerConsumptionScreen>
             children: [
               Row(
                 children: [
-                  const Icon(Icons.fingerprint_rounded, color: AppColors.primary, size: 22),
+                  Icon(Icons.fingerprint_rounded, color: AppColors.primary, size: 22),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -268,7 +317,7 @@ class _OwnerConsumptionScreenState extends ConsumerState<OwnerConsumptionScreen>
                 children: [
                   IconButton(
                     onPressed: _quantity > 1 ? () => setState(() => _quantity--) : null,
-                    icon: const Icon(Icons.remove_circle_outline_rounded),
+                    icon: Icon(Icons.remove_circle_outline_rounded),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -287,9 +336,9 @@ class _OwnerConsumptionScreenState extends ConsumerState<OwnerConsumptionScreen>
                   ),
                   IconButton(
                     onPressed: _quantity < available ? () => setState(() => _quantity++) : null,
-                    icon: const Icon(Icons.add_circle_outline_rounded, color: AppColors.primary),
+                    icon: Icon(Icons.add_circle_outline_rounded, color: AppColors.primary),
                   ),
-                  const Spacer(),
+                  Spacer(),
                   if (selectedProduct != null)
                     Text(
                       'Value: ${formatPrice(selectedProduct.price * _quantity)}',
@@ -376,7 +425,7 @@ class _OwnerConsumptionScreenState extends ConsumerState<OwnerConsumptionScreen>
                             if (mounted) setState(() => _isSubmitting = false);
                           }
                         },
-                  icon: const Icon(Icons.fingerprint_rounded, size: 20),
+                  icon: Icon(Icons.fingerprint_rounded, size: 20),
                   label: Text(
                     _isSubmitting ? 'Recording...' : 'Authorize & Deduct Stock',
                     style: GoogleFonts.inter(fontWeight: FontWeight.w700),
@@ -399,7 +448,7 @@ class _OwnerConsumptionScreenState extends ConsumerState<OwnerConsumptionScreen>
     final consumptionsAsync = ref.watch(stockConsumptionsProvider);
 
     return consumptionsAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+      loading: () => Center(child: CircularProgressIndicator(color: AppColors.primary)),
       error: (e, _) => Center(child: Text('Error loading audit log: $e')),
       data: (items) {
         if (items.isEmpty) {
@@ -417,8 +466,8 @@ class _OwnerConsumptionScreenState extends ConsumerState<OwnerConsumptionScreen>
           padding: const EdgeInsets.all(16),
           children: [
             Container(
-              padding: const EdgeInsets.all(14),
-              margin: const EdgeInsets.only(bottom: 14),
+              padding: EdgeInsets.all(14),
+              margin: EdgeInsets.only(bottom: 14),
               decoration: BoxDecoration(
                 color: context.accentTintBg,
                 borderRadius: BorderRadius.circular(14),
@@ -466,31 +515,73 @@ class _OwnerConsumptionScreenState extends ConsumerState<OwnerConsumptionScreen>
                           DateFormat('dd MMM yyyy • hh:mm a').format(c.createdAt),
                           style: GoogleFonts.inter(fontSize: 11.5, color: context.inkMutedColor),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: (isBio ? AppColors.success : AppColors.primary).withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                isBio ? Icons.fingerprint_rounded : Icons.pin_outlined,
-                                size: 12,
-                                color: isBio ? AppColors.success : AppColors.primary,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: (isBio ? AppColors.success : AppColors.primary).withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(8),
                               ),
-                              const SizedBox(width: 4),
-                              Text(
-                                isBio ? 'Biometric' : 'Owner PIN',
-                                style: GoogleFonts.inter(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: isBio ? AppColors.success : AppColors.primary,
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    isBio ? Icons.fingerprint_rounded : Icons.pin_outlined,
+                                    size: 12,
+                                    color: isBio ? AppColors.success : AppColors.primary,
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    isBio ? 'Biometric' : 'Owner PIN',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: isBio ? AppColors.success : AppColors.primary,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
+                            ),
+                            PopupMenuButton<String>(
+                              tooltip: 'Print Voucher',
+                              icon: Icon(Icons.print_outlined, size: 18, color: context.inkSecondaryColor),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                              onSelected: (mode) async {
+                                final businessName =
+                                    ref.read(storeProfileProvider).value?.businessName ??
+                                        AppBrand.defaultShopName;
+                                if (mode == 'share') {
+                                  final bytes = await AuditPrinterService.generateConsumptionVoucherPdf(
+                                    consumption: c,
+                                    businessName: businessName,
+                                    isThermal: false,
+                                  );
+                                  if (mounted) {
+                                    await AuditPrinterService.sharePdf(
+                                        context, bytes, 'Consumption_${c.id}.pdf');
+                                  }
+                                } else {
+                                  final bytes = await AuditPrinterService.generateConsumptionVoucherPdf(
+                                    consumption: c,
+                                    businessName: businessName,
+                                    isThermal: mode == 'thermal',
+                                  );
+                                  if (mounted) {
+                                    await AuditPrinterService.printPdf(
+                                        context, bytes, 'Consumption_${c.id}.pdf');
+                                  }
+                                }
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(value: 'thermal', child: Text('Print Thermal Voucher')),
+                                PopupMenuItem(value: 'a4', child: Text('Print A4 Document')),
+                                PopupMenuItem(value: 'share', child: Text('Share PDF')),
+                              ],
+                            ),
+                          ],
                         ),
                       ],
                     ),

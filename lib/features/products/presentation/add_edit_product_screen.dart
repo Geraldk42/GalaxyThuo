@@ -252,8 +252,8 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
                       ),
                     ],
                     child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: const BoxDecoration(
+                      padding: EdgeInsets.all(8),
+                      decoration: BoxDecoration(
                         color: AppColors.primary,
                         shape: BoxShape.circle,
                       ),
@@ -354,7 +354,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
                             ),
-                            icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primary),
+                            icon: Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primary),
                             items: allCategories
                                 .map((cat) => DropdownMenuItem(
                                       value: cat.dbValue,
@@ -375,7 +375,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
                   height: 50,
                   child: OutlinedButton.icon(
                     onPressed: _showCreateCategoryDialog,
-                    icon: const Icon(Icons.add_rounded, size: 18),
+                    icon: Icon(Icons.add_rounded, size: 18),
                     label: Text(
                       'New',
                       style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 13),
@@ -419,7 +419,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
                 'Scan or enter barcode',
                 Icons.qr_code_2_outlined,
                 suffixIcon: IconButton(
-                  icon: const Icon(Icons.qr_code_scanner_rounded, color: AppColors.primary),
+                  icon: Icon(Icons.qr_code_scanner_rounded, color: AppColors.primary),
                   tooltip: 'Scan Barcode',
                   onPressed: () async {
                     final scanned = await BarcodeScannerModal.show(context);
@@ -517,7 +517,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
               height: 52,
               child: ElevatedButton.icon(
                 onPressed: _onSave,
-                icon: const Icon(Icons.check_circle_rounded, size: 20),
+                icon: Icon(Icons.check_circle_rounded, size: 20),
                 label: Text(
                   isEditing ? 'Update Product' : 'Add to Inventory',
                   style: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 16),
@@ -667,7 +667,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppColors.primary, width: 2),
+        borderSide: BorderSide(color: AppColors.primary, width: 2),
       ),
     );
   }

@@ -258,7 +258,7 @@ class _TutorialSheetState extends State<TutorialSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: AppColors.background,
                       borderRadius: BorderRadius.circular(12),
@@ -306,7 +306,7 @@ class _TutorialSheetState extends State<TutorialSheet> {
                           width: 72,
                           height: 72,
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(
+                            gradient: LinearGradient(
                               colors: [Color(0xFFFFF0F5), Color(0xFFFFE4E1)],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
@@ -356,11 +356,11 @@ class _TutorialSheetState extends State<TutorialSheet> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: step.highlights.map((h) {
                               return Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 3),
+                                padding: EdgeInsets.symmetric(vertical: 3),
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Padding(
+                                    Padding(
                                       padding: EdgeInsets.only(top: 2),
                                       child: Icon(Icons.check_circle_rounded, size: 14, color: AppColors.primary),
                                     ),
@@ -444,9 +444,9 @@ class _TutorialSheetState extends State<TutorialSheet> {
                         ),
                         borderRadius: BorderRadius.circular(4),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
+                          padding: EdgeInsets.symmetric(horizontal: 3, vertical: 6),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 250),
+                            duration: Duration(milliseconds: 250),
                             width: _currentPage == index ? 22 : 7,
                             height: 7,
                             decoration: BoxDecoration(

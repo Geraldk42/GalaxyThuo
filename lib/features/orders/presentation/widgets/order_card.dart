@@ -153,7 +153,7 @@ class OrderCard extends ConsumerWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.storefront_rounded, size: 13, color: AppColors.primary),
+                          Icon(Icons.storefront_rounded, size: 13, color: AppColors.primary),
                           const SizedBox(width: 4),
                           Text(
                             shopName,
@@ -170,7 +170,7 @@ class OrderCard extends ConsumerWidget {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.person_outline_rounded, size: 14, color: AppColors.inkTertiary),
+                          Icon(Icons.person_outline_rounded, size: 14, color: AppColors.inkTertiary),
                           const SizedBox(width: 4),
                           Text(
                             'Customer: $customer',

@@ -31,7 +31,7 @@ class TopProductsList extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: context.borderColor),
               ),
-              child: const Icon(Icons.restaurant_menu_outlined, size: 22, color: AppColors.primary),
+              child: Icon(Icons.restaurant_menu_outlined, size: 22, color: AppColors.primary),
             ),
             const SizedBox(height: 12),
             Text(

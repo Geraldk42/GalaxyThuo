@@ -1,13 +1,13 @@
-# GalaxyThuo POS
+# DukaFlow POS
 
-[![Release](https://img.shields.io/badge/version-1.0.3-D97706.svg)](docs/CHANGELOG.md)
+[![Release](https://img.shields.io/badge/version-1.0.11-D97706.svg)](docs/CHANGELOG.md)
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B.svg?logo=flutter)](https://flutter.dev)
 [![License](https://img.shields.io/badge/license-Proprietary-black.svg)]()
 [![Offline-First](https://img.shields.io/badge/architecture-Offline--First-success.svg)]()
 
-A modern, fast, and resilient offline-first mobile **Point of Sale (POS)** tailored for **bars, lounges, and restaurants**.
+A customizable, offline-first SaaS **Point of Sale (POS) & Multi-Shop Inventory** platform for retail businesses, warehouses, bars, lounges, and restaurants.
 
-Built with a **Warm Amber & Charcoal** design language (supporting **Light**, **Dark**, and **System** themes), GalaxyThuo delivers instant transaction speeds, real-time inventory management, **M-Pesa Daraja STK Push**, thermal receipt printing, and seamless cloud synchronization with Supabase.
+Built with **dynamic per-business brand theming** (supporting **Light**, **Dark**, and **System** modes), **DukaFlow** delivers instant transaction speeds, multi-shop & warehouse stock dispatch with full paper trails, **M-Pesa Daraja STK Push**, thermal & A4 PDF printing, and seamless cloud synchronization with Supabase.
 
 ---
 
@@ -24,10 +24,20 @@ Built with a **Warm Amber & Charcoal** design language (supporting **Light**, **
 - **Tap-Anywhere Add to Cart:** Tap anywhere on a product card or table row to add items immediately with haptic feedback and live `Nx` cart badges.
 - **Custom Visual Identity:** Golden-amber cocktail & galaxy emblem on warm charcoal (`#1C1917`), adaptive launcher icons, and portrait/landscape splash screens.
 
+### Multi-Tenant SaaS Onboarding & Brand Theming
+- **2-Step Store Owner Onboarding:** Configure your Business Name, Brand Color Theme, Main Store (Warehouse), and Retail Shops in seconds.
+- **Synced Brand Identity:** Your chosen business name and brand color (`store_profiles`) sync to your Store Owner account so logging in on a new device applies your theme automatically across all screens.
+
+### Multi-Shop, Warehouse Dispatch & Paper Trail
+- **Warehouse-Only Main Store & Retail Shops:** Receive bulk stock into a central Main Store (Warehouse) and dispatch to retail branches (`shops` & `shop_inventory`).
+- **2-Step Dispatch & Receive Workflow (`stock_transfers`):** Cashiers can request multiple items, Store Owners can approve, partially fulfill, or dispatch directly, and destination cashiers confirm receipt — logging requestor, approver, dispatcher, receiver, and timestamps.
+- **Strict Cashier Shop Scoping:** Cashiers can only log in to their assigned shop, and every order records which shop and staff member served it.
+- **Owner Stock Consumption & Biometric Audit:** Log personal/staff stock usage from any shop or warehouse, verified via device Biometrics (`local_auth`) or Owner PIN.
+- **Printable Audit Vouchers & Reports:** Print **80mm Thermal Vouchers**, **A4 PDF Audit Reports**, or share PDFs for Stock Transfers, Dispatches, and Owner Stock Consumptions.
+
 ### Inventory & Catalog Management
-- **Bar & Restaurant Categories:** Centralized in `lib/core/constants/app_categories.dart` covering **Food**, **Beer**, **Spirits**, **Wine**, **Cocktails**, and **Soft Drinks**.
-- **Live Stock Tracking & Low Stock Alerts:** Real-time stock decrementing, concurrency safeguards, and low-stock quick filters.
-- **Seed Script Included:** Ready-to-run idempotent SQL seed script in `docs/seed_inventory.sql` for Thuo Galaxy Ltd's price list.
+- **Custom & Built-In Categories:** Start with built-in categories in `lib/core/constants/app_categories.dart` or create custom categories (`product_categories`) directly when adding/editing products.
+- **Live Stock Tracking & Low Stock Alerts:** Real-time per-shop stock decrementing, concurrency safeguards, and low-stock quick filters.
 - **Barcode Camera Scanner:** Integrated Google ML Kit barcode scanning with camera autofocus and manual entry fallback.
 
 ### Checkout, M-Pesa Daraja STK Push & Multi-Tender Flow
@@ -94,10 +104,9 @@ Built with a **Warm Amber & Charcoal** design language (supporting **Light**, **
    ```
 
 ### Database & M-Pesa Edge Functions Setup
-1. In your Supabase **SQL Editor**, run **Section 2 & 3** (lines 70+) of `docs/schema.sql`.
-2. Run `docs/seed_inventory.sql` to seed the initial 72-item price list.
-3. Create a **public** Storage bucket named `releases` for OTA APK updates.
-4. Deploy the M-Pesa Daraja Edge Functions (`supabase/functions/mpesa-stk-push`, `mpesa-stk-query`, `mpesa-callback`) and configure your `MPESA_*` secrets via `supabase secrets set`.
+1. In your Supabase **SQL Editor**, run **Section 2 & 3** of `docs/schema.sql` and apply the migrations in `supabase/migrations/` (including `20261231210000_add_staff_members.sql`, `20270101210000_multi_shop_transfers_consumption.sql`, and `20270102110000_dukaflow_saas_warehouse_dispatch.sql`).
+2. Create a **public** Storage bucket named `releases` for OTA APK updates.
+3. Deploy the M-Pesa Daraja Edge Functions (`supabase/functions/mpesa-stk-push`, `mpesa-stk-query`, `mpesa-callback`) and configure your `MPESA_*` secrets via `supabase secrets set`.
 
 ---
 
@@ -105,4 +114,4 @@ Built with a **Warm Amber & Charcoal** design language (supporting **Light**, **
 ```bash
 flutter build apk --release --target-platform android-arm64 --dart-define-from-file=.env.json
 ```
-Or push a `v*` git tag (`git tag v1.0.3 && git push origin main --tags`) to trigger the automated CI/CD pipeline in `.github/workflows/build-and-release.yml`.
+Or push a `v*` git tag (`git tag v1.0.11 && git push origin main --tags`) to trigger the automated CI/CD pipeline in `.github/workflows/build-and-release.yml`.

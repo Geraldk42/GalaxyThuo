@@ -111,7 +111,7 @@ class ReportsScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: AppColors.borderHairline),
                 ),
-                child: const Icon(Icons.picture_as_pdf_outlined, color: AppColors.primary, size: 22),
+                child: Icon(Icons.picture_as_pdf_outlined, color: AppColors.primary, size: 22),
               ),
               title: Text(
                 'Print / Save PDF Report',
@@ -229,7 +229,7 @@ class ReportsScreen extends ConsumerWidget {
                                 builder: (context, child) {
                                   return Theme(
                                     data: Theme.of(context).copyWith(
-                                      colorScheme: const ColorScheme.light(
+                                      colorScheme: ColorScheme.light(
                                         primary: AppColors.primary,
                                         onPrimary: Colors.white,
                                         onSurface: AppColors.ink,
@@ -307,7 +307,7 @@ class ReportsScreen extends ConsumerWidget {
           // Main scrollable report content
           Expanded(
             child: summaryAsync.when(
-              loading: () => const Center(
+              loading: () => Center(
                 child: CircularProgressIndicator(color: AppColors.primary, strokeWidth: 2),
               ),
               error: (err, _) => Center(
@@ -458,7 +458,7 @@ class ReportsScreen extends ConsumerWidget {
                           color: context.inkSecondaryColor,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      SizedBox(height: 4),
                       Text(
                         formatPrice(summary.openTabsTotal),
                         style: GoogleFonts.inter(

@@ -59,7 +59,7 @@ class _ChangePinDialogState extends ConsumerState<ChangePinDialog> {
       if (!mounted) return;
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Owner PIN changed successfully! 🔒'),
           backgroundColor: AppColors.primary,
         ),
@@ -77,7 +77,7 @@ class _ChangePinDialogState extends ConsumerState<ChangePinDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       title: Row(
         children: [
-          const Icon(Icons.password_rounded, color: AppColors.primary, size: 24),
+          Icon(Icons.password_rounded, color: AppColors.primary, size: 24),
           const SizedBox(width: 8),
           Text(
             'Change Owner PIN',
@@ -116,7 +116,7 @@ class _ChangePinDialogState extends ConsumerState<ChangePinDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text('Cancel'),
         ),
         ElevatedButton(
           onPressed: _onChange,

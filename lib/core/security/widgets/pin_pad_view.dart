@@ -109,7 +109,7 @@ class _PinPadViewState extends ConsumerState<PinPadView> {
               borderRadius: BorderRadius.circular(2),
             ),
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: 20),
 
           // Lock Icon badge
           Container(
@@ -119,7 +119,7 @@ class _PinPadViewState extends ConsumerState<PinPadView> {
               color: AppColors.primaryLight.withValues(alpha: 0.2),
               shape: BoxShape.circle,
             ),
-            child: const Center(
+            child: Center(
               child: Icon(
                 Icons.lock_rounded,
                 color: AppColors.primary,
@@ -262,7 +262,7 @@ class _PinPadViewState extends ConsumerState<PinPadView> {
       height: 68,
       child: Material(
         color: AppColors.background,
-        shape: const CircleBorder(),
+        shape: CircleBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => _onKeyPress(digit),

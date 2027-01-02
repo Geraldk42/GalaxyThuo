@@ -6,6 +6,7 @@ import '../constants/app_categories.dart';
 import '../database/multi_shop_dao.dart';
 import '../models/shop_models.dart';
 import '../security/auth_state_provider.dart';
+import '../theme/app_colors.dart';
 import '../../features/sell/data/providers/database_provider.dart';
 
 final multiShopDaoProvider = Provider<MultiShopDao>((ref) {
@@ -20,10 +21,30 @@ void invalidateMultiShop(WidgetRef ref) {
   ref.read(multiShopRefreshProvider.notifier).state++;
 }
 
+final storeProfileProvider = FutureProvider<StoreProfile>((ref) async {
+  ref.watch(multiShopRefreshProvider);
+  final dao = ref.watch(multiShopDaoProvider);
+  final profile = await dao.getStoreProfile();
+  AppColors.applyBrandColorHex(profile.themeColorHex);
+  return profile;
+});
+
 final shopsProvider = FutureProvider<List<Shop>>((ref) async {
   ref.watch(multiShopRefreshProvider);
   final dao = ref.watch(multiShopDaoProvider);
   return dao.getAllShops();
+});
+
+/// Retail shops only (excludes warehouse-only locations for POS selling)
+final retailShopsProvider = Provider<List<Shop>>((ref) {
+  final shops = ref.watch(shopsProvider).value ?? [];
+  final retail = shops.where((s) => !s.isWarehouse).toList();
+  return retail.isNotEmpty ? retail : shops;
+});
+
+final warehousesProvider = Provider<List<Shop>>((ref) {
+  final shops = ref.watch(shopsProvider).value ?? [];
+  return shops.where((s) => s.isWarehouse).toList();
 });
 
 /// Selected shop ID for Store Owner (Cashiers are locked to their assigned shopId).
@@ -71,6 +92,11 @@ final stockTransfersProvider = FutureProvider<List<StockTransfer>>((ref) async {
 final pendingTransfersCountProvider = Provider<int>((ref) {
   final transfers = ref.watch(stockTransfersProvider).value ?? [];
   return transfers.where((t) => t.status == TransferStatus.pending).length;
+});
+
+final inTransitCountProvider = Provider<int>((ref) {
+  final transfers = ref.watch(stockTransfersProvider).value ?? [];
+  return transfers.where((t) => t.status == TransferStatus.dispatched).length;
 });
 
 final stockConsumptionsProvider = FutureProvider<List<StockConsumption>>((ref) async {
@@ -142,15 +168,90 @@ class MultiShopController {
     }
   }
 
-  Future<Shop> createShop({required String name, String? location}) async {
-    final shop = await _dao.createShop(name: name, location: location);
+  Future<StoreProfile> saveStoreProfile({
+    required String businessName,
+    required String themeColorHex,
+    required bool hasWarehouse,
+    bool onboardingCompleted = true,
+  }) async {
+    final existing = await _dao.getStoreProfile();
+    final now = DateTime.now();
+    final updated = existing.copyWith(
+      businessName: businessName.trim(),
+      themeColorHex: themeColorHex,
+      hasWarehouse: hasWarehouse,
+      onboardingCompleted: onboardingCompleted,
+      updatedAt: now,
+    );
+    await _dao.saveStoreProfile(updated);
+    AppColors.applyBrandColorHex(themeColorHex);
+    _refresh();
+    unawaited(_syncStoreProfileToCloud(updated));
+    return updated;
+  }
+
+  Future<void> _syncStoreProfileToCloud(StoreProfile profile) async {
+    final client = _tryClient();
+    final userId = client?.auth.currentUser?.id;
+    if (client == null || userId == null) return;
+    try {
+      await client.from('store_profiles').upsert({
+        'user_id': userId,
+        'business_name': profile.businessName,
+        'theme_color_hex': profile.themeColorHex,
+        'has_warehouse': profile.hasWarehouse,
+        'onboarding_completed': profile.onboardingCompleted,
+        'created_at': profile.createdAt.toIso8601String(),
+        'updated_at': profile.updatedAt.toIso8601String(),
+      }, onConflict: 'user_id');
+    } catch (_) {}
+  }
+
+  Future<void> pullStoreProfileFromCloud() async {
+    final client = _tryClient();
+    final userId = client?.auth.currentUser?.id;
+    if (client == null || userId == null) return;
+    try {
+      final row = await client
+          .from('store_profiles')
+          .select()
+          .eq('user_id', userId)
+          .maybeSingle();
+      if (row != null) {
+        final remote = StoreProfile(
+          id: 'default',
+          businessName: row['business_name'] as String? ?? 'DukaFlow Store',
+          themeColorHex: row['theme_color_hex'] as String? ?? '#D97706',
+          hasWarehouse: row['has_warehouse'] as bool? ?? true,
+          onboardingCompleted: row['onboarding_completed'] as bool? ?? true,
+          createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? DateTime.now(),
+          updatedAt: DateTime.tryParse(row['updated_at'] as String? ?? '') ?? DateTime.now(),
+        );
+        await _dao.saveStoreProfile(remote);
+        AppColors.applyBrandColorHex(remote.themeColorHex);
+        _refresh();
+      }
+    } catch (_) {}
+  }
+
+  Future<Shop> createShop({
+    required String name,
+    String? location,
+    ShopType shopType = ShopType.shop,
+  }) async {
+    final shop = await _dao.createShop(name: name, location: location, shopType: shopType);
     _refresh();
     unawaited(_syncShopToCloud(shop));
     return shop;
   }
 
-  Future<void> renameShop({required String id, required String name, String? location}) async {
-    await _dao.updateShop(id: id, name: name, location: location);
+  Future<void> renameShop({
+    required String id,
+    required String name,
+    String? location,
+    ShopType? shopType,
+  }) async {
+    await _dao.updateShop(id: id, name: name, location: location, shopType: shopType);
     _refresh();
     final updated = await _dao.getShopById(id);
     if (updated != null) unawaited(_syncShopToCloud(updated));
@@ -192,6 +293,21 @@ class MultiShopController {
       approvedByName: owner.name,
       approvedQuantity: approvedQuantity,
       approvalNote: approvalNote,
+    );
+    _refresh();
+    unawaited(syncMultiShopToCloud());
+  }
+
+  Future<void> confirmReceipt(
+    StockTransfer transfer, {
+    String? receiptNote,
+  }) async {
+    final receiver = _ref.read(currentStaffProvider);
+    await _dao.confirmDispatchReceipt(
+      transfer: transfer,
+      receivedById: receiver.id,
+      receivedByName: receiver.name,
+      receiptNote: receiptNote,
     );
     _refresh();
     unawaited(syncMultiShopToCloud());
@@ -334,6 +450,7 @@ class MultiShopController {
         'user_id': userId,
         'name': shop.name,
         'location': shop.location,
+        'shop_type': shop.shopType.name,
         'is_main': shop.isMain,
         'is_active': shop.isActive,
         'created_at': shop.createdAt.toIso8601String(),
@@ -363,6 +480,12 @@ class MultiShopController {
         'requested_by_name': t.requestedByName,
         'approved_by_id': t.approvedById,
         'approved_by_name': t.approvedByName,
+        'dispatched_by_id': t.dispatchedById,
+        'dispatched_by_name': t.dispatchedByName,
+        'dispatched_at': t.dispatchedAt?.toIso8601String(),
+        'received_by_id': t.receivedById,
+        'received_by_name': t.receivedByName,
+        'received_at': t.receivedAt?.toIso8601String(),
         'notes': t.notes,
         'created_at': t.createdAt.toIso8601String(),
         'updated_at': t.updatedAt.toIso8601String(),

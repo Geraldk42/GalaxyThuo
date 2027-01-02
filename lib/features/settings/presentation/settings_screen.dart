@@ -19,6 +19,7 @@ import '../../../core/sync/sync_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_update_dialog.dart';
 import '../../../core/widgets/sync_indicator.dart';
+import '../../onboarding/presentation/store_onboarding_screen.dart';
 import '../../onboarding/presentation/tutorial_sheet.dart';
 import '../../products/data/providers/product_management_provider.dart';
 import '../../products/presentation/products_management_screen.dart';
@@ -236,6 +237,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final taxRate = ref.watch(taxRateProvider);
     final paySettings = ref.watch(paymentMethodsProvider);
     final productsCount = ref.watch(allManagedProductsProvider).value?.length ?? 0;
+    final storeProfile = ref.watch(storeProfileProvider).value;
     final activeShop = ref.watch(activeShopProvider);
     final shopsCount = ref.watch(shopsProvider).value?.length ?? 1;
     final pendingTransfers = ref.watch(pendingTransfersCountProvider);
@@ -380,7 +382,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: AppColors.primary.withValues(alpha: 0.15)),
                   ),
-                  child: const Center(
+                  child: Center(
                     child: Icon(Icons.storefront_rounded, color: AppColors.primary, size: 28),
                   ),
                 ),
@@ -390,7 +392,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        activeShop?.name ?? AppBrand.defaultShopName,
+                        storeProfile?.businessName ?? activeShop?.name ?? AppBrand.defaultShopName,
                         style: GoogleFonts.inter(
                           fontWeight: FontWeight.w700,
                           fontSize: 17,
@@ -400,7 +402,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        'KES • Tax: ${isTaxEnabled ? "$taxRateLabel%" : "Off"} • Owner Mode',
+                        '${activeShop?.name ?? "Main"} • KES • Tax: ${isTaxEnabled ? "$taxRateLabel%" : "Off"}',
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           color: context.inkSecondaryColor,
@@ -437,6 +439,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const ShopsTransfersScreen()),
+                );
+              },
+            ),
+            Divider(height: 1, indent: 56, color: context.borderColor),
+            _buildRowTile(
+              icon: Icons.palette_outlined,
+              title: 'Business Profile & Brand Theme',
+              subtitle: 'Customize business name, brand color & store onboarding',
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const StoreOnboardingScreen()),
                 );
               },
             ),
@@ -510,9 +523,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               trailingWidget: OutlinedButton(
                 onPressed: () => _showEditTaxRateDialog(context, taxRate),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: AppColors.borderHairline),
+                  side: BorderSide(color: AppColors.borderHairline),
                   minimumSize: Size.zero,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
                 child: Text(
@@ -537,7 +550,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 onChanged: (_) => ref.read(paymentMethodsProvider.notifier).toggleCash(),
               ),
             ),
-            const Divider(height: 1, indent: 54, color: AppColors.borderHairlineSubtle),
+            Divider(height: 1, indent: 54, color: AppColors.borderHairlineSubtle),
             _buildRowTile(
               icon: Icons.phone_android_rounded,
               title: 'M-Pesa Mobile Money',
@@ -548,7 +561,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 onChanged: (_) => ref.read(paymentMethodsProvider.notifier).toggleMpesa(),
               ),
             ),
-            const Divider(height: 1, indent: 54, color: AppColors.borderHairlineSubtle),
+            Divider(height: 1, indent: 54, color: AppColors.borderHairlineSubtle),
             _buildRowTile(
               icon: Icons.credit_card_outlined,
               title: 'Card / POS Terminal',
@@ -646,7 +659,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       onPressed: () {
                         showDialog(
                           context: context,
-                          builder: (_) => const SupabaseAuthDialog(),
+                          builder: (_) => SupabaseAuthDialog(),
                         );
                       },
                       style: ElevatedButton.styleFrom(
@@ -682,7 +695,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   }
                   ref.read(syncProvider.notifier).syncNow();
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Syncing with Supabase...')),
+                    SnackBar(content: Text('Syncing with Supabase...')),
                   );
                 },
                 style: ElevatedButton.styleFrom(
@@ -715,9 +728,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   );
                 },
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: AppColors.borderHairline),
+                  side: BorderSide(color: AppColors.borderHairline),
                   minimumSize: Size.zero,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
                 child: Text('Start Tour', style: GoogleFonts.inter(color: AppColors.primary, fontWeight: FontWeight.w600, fontSize: 12)),
@@ -731,9 +744,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               trailingWidget: OutlinedButton(
                 onPressed: () => ReleaseNotesService.showCurrentReleaseNotes(context),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: AppColors.borderHairline),
+                  side: BorderSide(color: AppColors.borderHairline),
                   minimumSize: Size.zero,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
                 child: Text('View Notes', style: GoogleFonts.inter(color: AppColors.primary, fontWeight: FontWeight.w600, fontSize: 12)),
@@ -747,11 +760,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               trailingWidget: OutlinedButton(
                 onPressed: _manualCheckUpdate,
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: AppColors.borderHairline),
+                  side: BorderSide(color: AppColors.borderHairline),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 ),
                 child: Text(
                   'Check Updates',
@@ -887,7 +900,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           child: Row(
             children: [
               Container(
@@ -930,7 +943,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 trailingWidget
               else if (trailingBadge != null)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: AppColors.blushCard,
                     borderRadius: BorderRadius.circular(8),

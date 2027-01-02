@@ -1,12 +1,16 @@
 enum TransferStatus {
   pending,
   approved,
+  dispatched,
+  received,
   rejected,
   completed;
 
   String get label => switch (this) {
         TransferStatus.pending => 'Pending',
         TransferStatus.approved => 'Approved',
+        TransferStatus.dispatched => 'In Transit',
+        TransferStatus.received => 'Received',
         TransferStatus.rejected => 'Rejected',
         TransferStatus.completed => 'Completed',
       };
@@ -19,10 +23,65 @@ enum TransferStatus {
   }
 }
 
+enum ShopType {
+  warehouse,
+  shop;
+
+  String get label => switch (this) {
+        ShopType.warehouse => 'Main Store (Warehouse)',
+        ShopType.shop => 'Retail Shop',
+      };
+
+  static ShopType fromString(String? value) {
+    return value?.toLowerCase() == 'warehouse' ? ShopType.warehouse : ShopType.shop;
+  }
+}
+
+class StoreProfile {
+  final String id;
+  final String businessName;
+  final String themeColorHex;
+  final bool hasWarehouse;
+  final bool onboardingCompleted;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  const StoreProfile({
+    required this.id,
+    required this.businessName,
+    this.themeColorHex = '#D97706',
+    this.hasWarehouse = true,
+    this.onboardingCompleted = false,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  StoreProfile copyWith({
+    String? id,
+    String? businessName,
+    String? themeColorHex,
+    bool? hasWarehouse,
+    bool? onboardingCompleted,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return StoreProfile(
+      id: id ?? this.id,
+      businessName: businessName ?? this.businessName,
+      themeColorHex: themeColorHex ?? this.themeColorHex,
+      hasWarehouse: hasWarehouse ?? this.hasWarehouse,
+      onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+}
+
 class Shop {
   final String id;
   final String name;
   final String? location;
+  final ShopType shopType;
   final bool isMain;
   final bool isActive;
   final DateTime createdAt;
@@ -33,6 +92,7 @@ class Shop {
     required this.id,
     required this.name,
     this.location,
+    this.shopType = ShopType.shop,
     this.isMain = false,
     this.isActive = true,
     required this.createdAt,
@@ -40,10 +100,13 @@ class Shop {
     this.syncedAt,
   });
 
+  bool get isWarehouse => shopType == ShopType.warehouse;
+
   Shop copyWith({
     String? id,
     String? name,
     String? location,
+    ShopType? shopType,
     bool? isMain,
     bool? isActive,
     DateTime? createdAt,
@@ -54,6 +117,7 @@ class Shop {
       id: id ?? this.id,
       name: name ?? this.name,
       location: location ?? this.location,
+      shopType: shopType ?? this.shopType,
       isMain: isMain ?? this.isMain,
       isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
@@ -98,6 +162,12 @@ class StockTransfer {
   final String requestedByName;
   final String? approvedById;
   final String? approvedByName;
+  final String? dispatchedById;
+  final String? dispatchedByName;
+  final DateTime? dispatchedAt;
+  final String? receivedById;
+  final String? receivedByName;
+  final DateTime? receivedAt;
   final String? notes;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -118,6 +188,12 @@ class StockTransfer {
     required this.requestedByName,
     this.approvedById,
     this.approvedByName,
+    this.dispatchedById,
+    this.dispatchedByName,
+    this.dispatchedAt,
+    this.receivedById,
+    this.receivedByName,
+    this.receivedAt,
     this.notes,
     required this.createdAt,
     required this.updatedAt,

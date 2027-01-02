@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'core/constants/app_brand.dart';
+import 'core/providers/multi_shop_provider.dart';
 import 'core/security/auth_state_provider.dart';
 import 'core/services/app_update_service.dart';
 import 'core/sync/sync_provider.dart';
@@ -80,9 +81,13 @@ class GalaxyThuoApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     final themeMode = ref.watch(themeModeProvider);
+    final profileAsync = ref.watch(storeProfileProvider);
+    final businessName = profileAsync.value?.businessName;
 
     return MaterialApp.router(
-      title: AppBrand.appFullName,
+      title: businessName != null && businessName.isNotEmpty
+          ? '$businessName • ${AppBrand.appName}'
+          : AppBrand.appFullName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,

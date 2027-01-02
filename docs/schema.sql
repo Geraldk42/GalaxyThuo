@@ -152,12 +152,24 @@ CREATE TABLE IF NOT EXISTS public.staff_members (
     PRIMARY KEY (user_id, id)
 );
 
--- Shops Table (Multi-branch / multi-shop support per Store Owner)
+-- Store Profiles Table (DukaFlow SaaS Business Name, Brand Theme & Onboarding)
+CREATE TABLE IF NOT EXISTS public.store_profiles (
+    user_id UUID PRIMARY KEY REFERENCES auth.users(id) DEFAULT auth.uid(),
+    business_name TEXT NOT NULL DEFAULT 'DukaFlow Store',
+    theme_color_hex TEXT NOT NULL DEFAULT '#D97706',
+    has_warehouse BOOLEAN NOT NULL DEFAULT true,
+    onboarding_completed BOOLEAN NOT NULL DEFAULT false,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- Shops Table (Multi-branch / Warehouse & Retail Shops per Store Owner)
 CREATE TABLE IF NOT EXISTS public.shops (
     id TEXT NOT NULL,
     user_id UUID NOT NULL REFERENCES auth.users(id) DEFAULT auth.uid(),
     name TEXT NOT NULL,
     location TEXT,
+    shop_type TEXT NOT NULL DEFAULT 'shop' CHECK (shop_type IN ('warehouse', 'shop')),
     is_main BOOLEAN DEFAULT false,
     is_active BOOLEAN DEFAULT true,
     created_at TIMESTAMPTZ DEFAULT now(),
@@ -190,11 +202,17 @@ CREATE TABLE IF NOT EXISTS public.stock_transfers (
     product_id TEXT NOT NULL,
     product_name TEXT NOT NULL,
     quantity INTEGER NOT NULL CHECK (quantity > 0),
-    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'completed')),
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'dispatched', 'received', 'rejected', 'completed')),
     requested_by_id TEXT NOT NULL,
     requested_by_name TEXT NOT NULL,
     approved_by_id TEXT,
     approved_by_name TEXT,
+    dispatched_by_id TEXT,
+    dispatched_by_name TEXT,
+    dispatched_at TIMESTAMPTZ,
+    received_by_id TEXT,
+    received_by_name TEXT,
+    received_at TIMESTAMPTZ,
     notes TEXT,
     created_at TIMESTAMPTZ DEFAULT now(),
     updated_at TIMESTAMPTZ DEFAULT now(),

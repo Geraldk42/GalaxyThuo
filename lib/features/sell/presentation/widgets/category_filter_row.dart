@@ -51,7 +51,7 @@ class CategoryFilterRow extends ConsumerWidget {
                   width: 1,
                 ),
                 boxShadow: isSelected
-                    ? const [
+                    ? [
                         BoxShadow(
                           color: AppColors.primaryShadow,
                           blurRadius: 6,

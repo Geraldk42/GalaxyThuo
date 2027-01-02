@@ -10,6 +10,57 @@ class MultiShopDao {
 
   MultiShopDao(this.db);
 
+  // ── Store Profile (SaaS Branding & Onboarding) ─────────────────────────────
+
+  Future<StoreProfile> getStoreProfile() async {
+    try {
+      final rows = await db
+          .customSelect('SELECT * FROM store_profiles LIMIT 1')
+          .get();
+      if (rows.isNotEmpty) {
+        final r = rows.first;
+        return StoreProfile(
+          id: r.read<String>('id'),
+          businessName: r.read<String>('business_name'),
+          themeColorHex: r.read<String>('theme_color_hex'),
+          hasWarehouse: r.read<int>('has_warehouse') == 1,
+          onboardingCompleted: r.read<int>('onboarding_completed') == 1,
+          createdAt: DateTime.tryParse(r.read<String>('created_at')) ?? DateTime.now(),
+          updatedAt: DateTime.tryParse(r.read<String>('updated_at')) ?? DateTime.now(),
+        );
+      }
+    } catch (_) {}
+    final now = DateTime.now();
+    return StoreProfile(
+      id: 'default',
+      businessName: AppBrand.defaultShopName,
+      themeColorHex: '#D97706',
+      hasWarehouse: true,
+      onboardingCompleted: false,
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
+
+  Future<void> saveStoreProfile(StoreProfile profile) async {
+    await db.customStatement(
+      '''
+      INSERT OR REPLACE INTO store_profiles (
+        id, business_name, theme_color_hex, has_warehouse, onboarding_completed, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)
+      ''',
+      [
+        profile.id,
+        profile.businessName.trim(),
+        profile.themeColorHex,
+        profile.hasWarehouse ? 1 : 0,
+        profile.onboardingCompleted ? 1 : 0,
+        profile.createdAt.toIso8601String(),
+        profile.updatedAt.toIso8601String(),
+      ],
+    );
+  }
+
   /// Ensure the default Main Shop exists and seed its inventory from existing products
   Future<void> ensureMainShopInitialized() async {
     final existing = await db.customSelect('SELECT id FROM shops LIMIT 1').get();
@@ -57,15 +108,19 @@ class MultiShopDao {
     return _mapShop(rows.first);
   }
 
-  Future<Shop> createShop({required String name, String? location}) async {
+  Future<Shop> createShop({
+    required String name,
+    String? location,
+    ShopType shopType = ShopType.shop,
+  }) async {
     final id = generateId();
     final now = DateTime.now().toIso8601String();
     await db.customStatement(
       '''
-      INSERT INTO shops (id, name, location, is_main, is_active, created_at, updated_at, synced_at)
-      VALUES (?, ?, ?, 0, 1, ?, ?, NULL)
+      INSERT INTO shops (id, name, location, shop_type, is_main, is_active, created_at, updated_at, synced_at)
+      VALUES (?, ?, ?, ?, 0, 1, ?, ?, NULL)
       ''',
-      [id, name.trim(), location?.trim(), now, now],
+      [id, name.trim(), location?.trim(), shopType.name, now, now],
     );
 
     // Initialize 0-stock inventory rows for all existing products in this new shop
@@ -84,6 +139,7 @@ class MultiShopDao {
       id: id,
       name: name.trim(),
       location: location?.trim(),
+      shopType: shopType,
       isMain: false,
       isActive: true,
       createdAt: DateTime.parse(now),
@@ -91,9 +147,20 @@ class MultiShopDao {
     );
   }
 
-  Future<void> updateShop({required String id, required String name, String? location, bool? isActive}) async {
+  Future<void> updateShop({
+    required String id,
+    required String name,
+    String? location,
+    ShopType? shopType,
+    bool? isActive,
+  }) async {
     final now = DateTime.now().toIso8601String();
-    if (isActive != null) {
+    if (shopType != null) {
+      await db.customStatement(
+        'UPDATE shops SET name = ?, location = ?, shop_type = ?, updated_at = ?, synced_at = NULL WHERE id = ?',
+        [name.trim(), location?.trim(), shopType.name, now, id],
+      );
+    } else if (isActive != null) {
       await db.customStatement(
         'UPDATE shops SET name = ?, location = ?, is_active = ?, updated_at = ?, synced_at = NULL WHERE id = ?',
         [name.trim(), location?.trim(), isActive ? 1 : 0, now, id],
@@ -109,13 +176,14 @@ class MultiShopDao {
   Future<void> upsertShopFromCloud(Shop shop) async {
     await db.customStatement(
       '''
-      INSERT OR REPLACE INTO shops (id, name, location, is_main, is_active, created_at, updated_at, synced_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT OR REPLACE INTO shops (id, name, location, shop_type, is_main, is_active, created_at, updated_at, synced_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       ''',
       [
         shop.id,
         shop.name,
         shop.location,
+        shop.shopType.name,
         shop.isMain ? 1 : 0,
         shop.isActive ? 1 : 0,
         shop.createdAt.toIso8601String(),
@@ -288,7 +356,7 @@ class MultiShopDao {
     );
   }
 
-  /// Approve a pending cashier transfer request atomically (supports partial fulfillment + logging)
+  /// Step 1: Approve & Dispatch a pending request (deducts source stock, marks 'dispatched' for shop receipt)
   Future<void> approveTransferRequest({
     required StockTransfer transfer,
     required String approvedById,
@@ -305,18 +373,17 @@ class MultiShopDao {
       final sourceStock = await getProductStockInShop(transfer.fromShopId, transfer.productId);
       if (sourceStock < qtyToTransfer) {
         throw Exception(
-          'Insufficient stock in ${transfer.fromShopName}: has $sourceStock, trying to fulfill $qtyToTransfer',
+          'Insufficient stock in ${transfer.fromShopName}: has $sourceStock, trying to dispatch $qtyToTransfer',
         );
       }
 
       await adjustShopStock(transfer.fromShopId, transfer.productId, -qtyToTransfer);
-      await adjustShopStock(transfer.toShopId, transfer.productId, qtyToTransfer);
 
       final isPartial = qtyToTransfer != transfer.quantity;
       final auditParts = <String>[
         if (transfer.notes != null && transfer.notes!.trim().isNotEmpty) transfer.notes!.trim(),
         if (isPartial)
-          'Partial fulfillment: requested ${transfer.quantity}, fulfilled $qtyToTransfer by $approvedByName',
+          'Partial dispatch: requested ${transfer.quantity}, dispatched $qtyToTransfer by $approvedByName',
         if (approvalNote != null && approvalNote.trim().isNotEmpty) approvalNote.trim(),
       ];
       final combinedNotes = auditParts.isEmpty ? null : auditParts.join(' • ');
@@ -325,10 +392,55 @@ class MultiShopDao {
       await db.customStatement(
         '''
         UPDATE stock_transfers
-        SET quantity = ?, status = 'completed', approved_by_id = ?, approved_by_name = ?, notes = ?, updated_at = ?, synced_at = NULL
+        SET quantity = ?, status = 'dispatched', approved_by_id = ?, approved_by_name = ?,
+            dispatched_by_id = ?, dispatched_by_name = ?, dispatched_at = ?,
+            notes = ?, updated_at = ?, synced_at = NULL
         WHERE id = ?
         ''',
-        [qtyToTransfer, approvedById, approvedByName, combinedNotes, now, transfer.id],
+        [
+          qtyToTransfer,
+          approvedById,
+          approvedByName,
+          approvedById,
+          approvedByName,
+          now,
+          combinedNotes,
+          now,
+          transfer.id,
+        ],
+      );
+    });
+  }
+
+  /// Step 2: Destination Shop Cashier/Manager confirms receipt (credits destination shop & logs receiver)
+  Future<void> confirmDispatchReceipt({
+    required StockTransfer transfer,
+    required String receivedById,
+    required String receivedByName,
+    String? receiptNote,
+  }) async {
+    if (transfer.status != TransferStatus.dispatched) {
+      throw Exception('Only in-transit dispatches can be confirmed as received.');
+    }
+
+    await db.transaction(() async {
+      await adjustShopStock(transfer.toShopId, transfer.productId, transfer.quantity);
+
+      final auditParts = <String>[
+        if (transfer.notes != null && transfer.notes!.trim().isNotEmpty) transfer.notes!.trim(),
+        if (receiptNote != null && receiptNote.trim().isNotEmpty) 'Receipt: ${receiptNote.trim()}',
+      ];
+      final combinedNotes = auditParts.isEmpty ? null : auditParts.join(' • ');
+
+      final now = DateTime.now().toIso8601String();
+      await db.customStatement(
+        '''
+        UPDATE stock_transfers
+        SET status = 'received', received_by_id = ?, received_by_name = ?, received_at = ?,
+            notes = ?, updated_at = ?, synced_at = NULL
+        WHERE id = ?
+        ''',
+        [receivedById, receivedByName, now, combinedNotes, now, transfer.id],
       );
     });
   }
@@ -350,7 +462,7 @@ class MultiShopDao {
     );
   }
 
-  /// Store Owner direct transfer between any two shops (atomic transaction + paper trail)
+  /// Store Owner direct dispatch from Main Store or Shop to destination Shop (2-step: deducts source, awaits receipt)
   Future<StockTransfer> executeDirectTransfer({
     required Shop fromShop,
     required Shop toShop,
@@ -362,34 +474,35 @@ class MultiShopDao {
     String? notes,
   }) async {
     if (fromShop.id == toShop.id) {
-      throw Exception('Source and destination shops must be different.');
+      throw Exception('Source and destination locations must be different.');
     }
     if (quantity <= 0) {
-      throw Exception('Transfer quantity must be greater than zero.');
+      throw Exception('Dispatch quantity must be greater than zero.');
     }
 
     final id = generateId();
     final now = DateTime.now().toIso8601String();
-    final transferNumber = 'TRF-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+    final transferNumber = 'DSP-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+    final effectiveNote = notes?.trim().isNotEmpty == true ? notes!.trim() : 'Dispatched to ${toShop.name}';
 
     await db.transaction(() async {
       final sourceStock = await getProductStockInShop(fromShop.id, productId);
       if (sourceStock < quantity) {
         throw Exception(
-          'Insufficient stock in ${fromShop.name}: has $sourceStock, trying to transfer $quantity',
+          'Insufficient stock in ${fromShop.name}: has $sourceStock, trying to dispatch $quantity',
         );
       }
 
       await adjustShopStock(fromShop.id, productId, -quantity);
-      await adjustShopStock(toShop.id, productId, quantity);
 
       await db.customStatement(
         '''
         INSERT INTO stock_transfers (
           id, transfer_number, from_shop_id, from_shop_name, to_shop_id, to_shop_name,
           product_id, product_name, quantity, status, requested_by_id, requested_by_name,
-          approved_by_id, approved_by_name, notes, created_at, updated_at, synced_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?, ?, ?, ?, ?, NULL)
+          approved_by_id, approved_by_name, dispatched_by_id, dispatched_by_name, dispatched_at,
+          notes, created_at, updated_at, synced_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'dispatched', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
         ''',
         [
           id,
@@ -405,7 +518,10 @@ class MultiShopDao {
           ownerName,
           ownerId,
           ownerName,
-          notes?.trim().isNotEmpty == true ? notes!.trim() : 'Direct owner transfer',
+          ownerId,
+          ownerName,
+          now,
+          effectiveNote,
           now,
           now,
         ],
@@ -422,12 +538,15 @@ class MultiShopDao {
       productId: productId,
       productName: productName,
       quantity: quantity,
-      status: TransferStatus.completed,
+      status: TransferStatus.dispatched,
       requestedById: ownerId,
       requestedByName: ownerName,
       approvedById: ownerId,
       approvedByName: ownerName,
-      notes: notes?.trim().isNotEmpty == true ? notes!.trim() : 'Direct owner transfer',
+      dispatchedById: ownerId,
+      dispatchedByName: ownerName,
+      dispatchedAt: DateTime.parse(now),
+      notes: effectiveNote,
       createdAt: DateTime.parse(now),
       updatedAt: DateTime.parse(now),
     );
@@ -439,8 +558,9 @@ class MultiShopDao {
       INSERT OR REPLACE INTO stock_transfers (
         id, transfer_number, from_shop_id, from_shop_name, to_shop_id, to_shop_name,
         product_id, product_name, quantity, status, requested_by_id, requested_by_name,
-        approved_by_id, approved_by_name, notes, created_at, updated_at, synced_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        approved_by_id, approved_by_name, dispatched_by_id, dispatched_by_name, dispatched_at,
+        received_by_id, received_by_name, received_at, notes, created_at, updated_at, synced_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ''',
       [
         t.id,
@@ -457,6 +577,12 @@ class MultiShopDao {
         t.requestedByName,
         t.approvedById,
         t.approvedByName,
+        t.dispatchedById,
+        t.dispatchedByName,
+        t.dispatchedAt?.toIso8601String(),
+        t.receivedById,
+        t.receivedByName,
+        t.receivedAt?.toIso8601String(),
         t.notes,
         t.createdAt.toIso8601String(),
         t.updatedAt.toIso8601String(),
@@ -667,16 +793,23 @@ class MultiShopDao {
 
   // ── Row Mappers ────────────────────────────────────────────────────────────
 
-  Shop _mapShop(QueryRow row) => Shop(
-        id: row.read<String>('id'),
-        name: row.read<String>('name'),
-        location: row.readNullable<String>('location'),
-        isMain: row.read<int>('is_main') == 1,
-        isActive: row.read<int>('is_active') == 1,
-        createdAt: DateTime.tryParse(row.read<String>('created_at')) ?? DateTime.now(),
-        updatedAt: DateTime.tryParse(row.read<String>('updated_at')) ?? DateTime.now(),
-        syncedAt: row.readNullable<String>('synced_at'),
-      );
+  Shop _mapShop(QueryRow row) {
+    String? typeStr;
+    try {
+      typeStr = row.readNullable<String>('shop_type');
+    } catch (_) {}
+    return Shop(
+      id: row.read<String>('id'),
+      name: row.read<String>('name'),
+      location: row.readNullable<String>('location'),
+      shopType: ShopType.fromString(typeStr),
+      isMain: row.read<int>('is_main') == 1,
+      isActive: row.read<int>('is_active') == 1,
+      createdAt: DateTime.tryParse(row.read<String>('created_at')) ?? DateTime.now(),
+      updatedAt: DateTime.tryParse(row.read<String>('updated_at')) ?? DateTime.now(),
+      syncedAt: row.readNullable<String>('synced_at'),
+    );
+  }
 
   ShopInventoryItem _mapInventory(QueryRow row) => ShopInventoryItem(
         id: row.read<String>('id'),
@@ -688,26 +821,49 @@ class MultiShopDao {
         syncedAt: row.readNullable<String>('synced_at'),
       );
 
-  StockTransfer _mapTransfer(QueryRow row) => StockTransfer(
-        id: row.read<String>('id'),
-        transferNumber: row.read<String>('transfer_number'),
-        fromShopId: row.read<String>('from_shop_id'),
-        fromShopName: row.read<String>('from_shop_name'),
-        toShopId: row.read<String>('to_shop_id'),
-        toShopName: row.read<String>('to_shop_name'),
-        productId: row.read<String>('product_id'),
-        productName: row.read<String>('product_name'),
-        quantity: row.read<int>('quantity'),
-        status: TransferStatus.fromString(row.read<String>('status')),
-        requestedById: row.read<String>('requested_by_id'),
-        requestedByName: row.read<String>('requested_by_name'),
-        approvedById: row.readNullable<String>('approved_by_id'),
-        approvedByName: row.readNullable<String>('approved_by_name'),
-        notes: row.readNullable<String>('notes'),
-        createdAt: DateTime.tryParse(row.read<String>('created_at')) ?? DateTime.now(),
-        updatedAt: DateTime.tryParse(row.read<String>('updated_at')) ?? DateTime.now(),
-        syncedAt: row.readNullable<String>('synced_at'),
-      );
+  StockTransfer _mapTransfer(QueryRow row) {
+    String? dispatchedAtStr;
+    String? receivedAtStr;
+    String? dispatchedById;
+    String? dispatchedByName;
+    String? receivedById;
+    String? receivedByName;
+    try {
+      dispatchedById = row.readNullable<String>('dispatched_by_id');
+      dispatchedByName = row.readNullable<String>('dispatched_by_name');
+      dispatchedAtStr = row.readNullable<String>('dispatched_at');
+      receivedById = row.readNullable<String>('received_by_id');
+      receivedByName = row.readNullable<String>('received_by_name');
+      receivedAtStr = row.readNullable<String>('received_at');
+    } catch (_) {}
+
+    return StockTransfer(
+      id: row.read<String>('id'),
+      transferNumber: row.read<String>('transfer_number'),
+      fromShopId: row.read<String>('from_shop_id'),
+      fromShopName: row.read<String>('from_shop_name'),
+      toShopId: row.read<String>('to_shop_id'),
+      toShopName: row.read<String>('to_shop_name'),
+      productId: row.read<String>('product_id'),
+      productName: row.read<String>('product_name'),
+      quantity: row.read<int>('quantity'),
+      status: TransferStatus.fromString(row.read<String>('status')),
+      requestedById: row.read<String>('requested_by_id'),
+      requestedByName: row.read<String>('requested_by_name'),
+      approvedById: row.readNullable<String>('approved_by_id'),
+      approvedByName: row.readNullable<String>('approved_by_name'),
+      dispatchedById: dispatchedById,
+      dispatchedByName: dispatchedByName,
+      dispatchedAt: dispatchedAtStr != null ? DateTime.tryParse(dispatchedAtStr) : null,
+      receivedById: receivedById,
+      receivedByName: receivedByName,
+      receivedAt: receivedAtStr != null ? DateTime.tryParse(receivedAtStr) : null,
+      notes: row.readNullable<String>('notes'),
+      createdAt: DateTime.tryParse(row.read<String>('created_at')) ?? DateTime.now(),
+      updatedAt: DateTime.tryParse(row.read<String>('updated_at')) ?? DateTime.now(),
+      syncedAt: row.readNullable<String>('synced_at'),
+    );
+  }
 
   StockConsumption _mapConsumption(QueryRow row) => StockConsumption(
         id: row.read<String>('id'),

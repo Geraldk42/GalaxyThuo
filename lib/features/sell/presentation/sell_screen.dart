@@ -173,24 +173,42 @@ class _SellScreenState extends ConsumerState<SellScreen> {
         title: Builder(
           builder: (context) {
             final activeShop = ref.watch(activeShopProvider);
+            final profile = ref.watch(storeProfileProvider).value;
             final shopsCount = ref.watch(shopsProvider).value?.length ?? 1;
+            final inTransit = ref.watch(inTransitCountProvider);
+            final titleText = (profile != null && profile.businessName.isNotEmpty)
+                ? profile.businessName
+                : 'DukaFlow';
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'GalaxyThuo',
+                  titleText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.inter(
                     color: AppColors.primary,
                     fontWeight: FontWeight.w800,
-                    fontSize: 22,
-                    letterSpacing: -0.6,
+                    fontSize: 20,
+                    letterSpacing: -0.5,
                   ),
                 ),
-                if (shopsCount > 1 && activeShop != null)
+                if (activeShop != null && (shopsCount > 1 || activeShop.isWarehouse))
                   Text(
-                    activeShop.name,
+                    activeShop.isWarehouse
+                        ? '${activeShop.name} (Warehouse)'
+                        : activeShop.name,
                     style: GoogleFonts.inter(
                       color: context.inkSecondaryColor,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11,
+                    ),
+                  )
+                else if (inTransit > 0)
+                  Text(
+                    '$inTransit incoming dispatch(es)',
+                    style: GoogleFonts.inter(
+                      color: AppColors.primary,
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
                     ),
@@ -228,8 +246,8 @@ class _SellScreenState extends ConsumerState<SellScreen> {
           if (activeTab != null)
             Container(
               width: double.infinity,
-              margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              margin: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: context.accentTintBg,
                 borderRadius: BorderRadius.circular(12),
@@ -237,7 +255,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.receipt_long_rounded, size: 18, color: AppColors.primary),
+                  Icon(Icons.receipt_long_rounded, size: 18, color: AppColors.primary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -343,9 +361,9 @@ class _SellScreenState extends ConsumerState<SellScreen> {
                     margin: const EdgeInsets.symmetric(horizontal: 4),
                   ),
                   IconButton(
-                    constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+                    constraints: BoxConstraints(minWidth: 38, minHeight: 38),
                     padding: EdgeInsets.zero,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.qr_code_scanner_rounded,
                       size: 20,
                       color: AppColors.primary,
@@ -410,7 +428,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.error_outline_rounded, size: 48, color: AppColors.error),
+                    Icon(Icons.error_outline_rounded, size: 48, color: AppColors.error),
                     const SizedBox(height: 8),
                     Text('Could not load products', style: GoogleFonts.inter(color: AppColors.inkSecondary)),
                   ],
@@ -438,9 +456,9 @@ class _SellScreenState extends ConsumerState<SellScreen> {
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 shape: BoxShape.circle,
-                                border: Border.all(color: const Color(0xFFFBCFE8)),
+                                border: Border.all(color: Color(0xFFFBCFE8)),
                               ),
-                              child: const Icon(Icons.search_off_rounded, size: 24, color: AppColors.primary),
+                              child: Icon(Icons.search_off_rounded, size: 24, color: AppColors.primary),
                             ),
                             const SizedBox(height: 14),
                             Text(
@@ -513,8 +531,8 @@ class _ViewModeButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          duration: Duration(milliseconds: 150),
+          padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: selected ? AppColors.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(8),

@@ -78,11 +78,11 @@ class GlobalErrorBoundary extends StatelessWidget {
                 Container(
                   width: 52,
                   height: 52,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.blushCard,
                     shape: BoxShape.circle,
                   ),
-                  child: const Center(
+                  child: Center(
                     child: Icon(
                       Icons.pause_circle_outline_rounded,
                       color: AppColors.primary,

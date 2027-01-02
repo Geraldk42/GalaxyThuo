@@ -72,7 +72,7 @@ class _RequestStockSheetState extends ConsumerState<RequestStockSheet> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Request Stock Transfer',
+              'Stock Requests & Incoming Dispatches',
               style: GoogleFonts.inter(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -82,11 +82,103 @@ class _RequestStockSheetState extends ConsumerState<RequestStockSheet> {
             const SizedBox(height: 4),
             Text(
               toShop != null
-                  ? 'Requesting stock for: ${toShop.name}'
-                  : 'Submit a stock request to the Store Owner for approval.',
+                  ? 'Shop: ${toShop.name}'
+                  : 'Submit a stock request or confirm incoming dispatches.',
               style: GoogleFonts.inter(fontSize: 12.5, color: context.inkSecondaryColor),
             ),
             const SizedBox(height: 16),
+
+            // Incoming dispatches awaiting receipt at this shop
+            if (toShop != null) ...[
+              Builder(
+                builder: (context) {
+                  final incoming = transfers
+                      .where((t) =>
+                          t.toShopId == toShop.id && t.status == TransferStatus.dispatched)
+                      .toList();
+                  if (incoming.isEmpty) return const SizedBox.shrink();
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 18),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF2563EB).withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFF2563EB).withValues(alpha: 0.35)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Incoming Dispatches (${incoming.length})',
+                          style: GoogleFonts.inter(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF2563EB),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        ...incoming.map((t) => Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${t.quantity} × ${t.productName}',
+                                          style: GoogleFonts.inter(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 13,
+                                            color: context.inkColor,
+                                          ),
+                                        ),
+                                        Text(
+                                          'From ${t.fromShopName} • Dispatched by ${t.dispatchedByName ?? "Manager"}',
+                                          style: GoogleFonts.inter(
+                                            fontSize: 11.5,
+                                            color: context.inkSecondaryColor,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  ElevatedButton(
+                                    onPressed: () async {
+                                      await ref
+                                          .read(multiShopControllerProvider)
+                                          .confirmReceipt(t);
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'Received ${t.quantity} × ${t.productName} into ${toShop.name}',
+                                            ),
+                                            backgroundColor: AppColors.success,
+                                          ),
+                                        );
+                                      }
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColors.success,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                      minimumSize: Size.zero,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                    child: const Text('Confirm Receipt', style: TextStyle(fontSize: 12)),
+                                  ),
+                                ],
+                              ),
+                            )),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
 
             if (otherShops.isEmpty || toShop == null)
               Padding(
@@ -199,7 +291,7 @@ class _RequestStockSheetState extends ConsumerState<RequestStockSheet> {
                                 _qtyController.text = '5';
                               });
                             },
-                      icon: const Icon(Icons.add_rounded, size: 18),
+                      icon: Icon(Icons.add_rounded, size: 18),
                       label: const Text('Add'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.primary,
@@ -315,7 +407,7 @@ class _RequestStockSheetState extends ConsumerState<RequestStockSheet> {
                             if (mounted) setState(() => _isSubmitting = false);
                           }
                         },
-                  icon: const Icon(Icons.send_rounded, size: 18),
+                  icon: Icon(Icons.send_rounded, size: 18),
                   label: Text(
                     _isSubmitting
                         ? 'Submitting...'
@@ -347,7 +439,11 @@ class _RequestStockSheetState extends ConsumerState<RequestStockSheet> {
               ...transfers.take(3).map((t) {
                 final color = switch (t.status) {
                   TransferStatus.pending => AppColors.warning,
-                  TransferStatus.completed || TransferStatus.approved => AppColors.success,
+                  TransferStatus.dispatched => const Color(0xFF2563EB),
+                  TransferStatus.received ||
+                  TransferStatus.completed ||
+                  TransferStatus.approved =>
+                    AppColors.success,
                   TransferStatus.rejected => AppColors.error,
                 };
                 return ListTile(

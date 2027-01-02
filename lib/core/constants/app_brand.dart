@@ -1,11 +1,11 @@
-/// Centralized branding and default copy for GalaxyThuo POS.
+/// Centralized branding and default copy for DukaFlow POS (SaaS).
 abstract class AppBrand {
-  static const String appName = 'GalaxyThuo';
-  static const String appFullName = 'GalaxyThuo POS';
-  static const String defaultShopName = 'GalaxyThuo Bar & Grill';
-  static const String defaultShopNameUpper = 'GALAXYTHUO BAR & GRILL';
-  static const String defaultShopSubtitle = 'Food, Cold Drinks & Lounge';
+  static const String appName = 'DukaFlow';
+  static const String appFullName = 'DukaFlow POS';
+  static const String defaultShopName = 'DukaFlow Store';
+  static const String defaultShopNameUpper = 'DUKAFLOW STORE';
+  static const String defaultShopSubtitle = 'Multi-Shop Retail & Warehouse POS';
   static const String defaultShopLocation = 'Nairobi, Kenya';
-  static const String defaultOwnerEmailHint = 'owner@galaxythuo.com';
-  static const String csvFilePrefix = 'GalaxyThuo_Sales';
+  static const String defaultOwnerEmailHint = 'owner@yourbusiness.com';
+  static const String csvFilePrefix = 'DukaFlow_Sales';
 }
